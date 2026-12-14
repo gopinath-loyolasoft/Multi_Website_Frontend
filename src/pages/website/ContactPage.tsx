@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { MapPin, Phone, Mail, Send, CheckCircle2, MessageSquare, Compass, AlertCircle } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
-import { useTheme } from '../../themes/ThemeContext';
+import { useTheme, isTemplate5Slanted } from '../../themes/ThemeContext';
 import { useActiveTemplate } from '../../templates/templateRegistry';
 import { useTenant } from '../../tenant/TenantContext';
 
@@ -18,12 +18,13 @@ export const ContactPage: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const isSlanted =
-    Template.config.code === 'DESIGN_3D_MODERN' ||
-    Template.config.code === 'SALESIAN_SLANTED' ||
-    Template.config.code === 'ARTS_SCIENCE_MODERN' ||
-    Template.config.code === 'TEMPLATE2' ||
-    Template.config.code === 'TEMPLATE_2';
+  const isSlanted = isTemplate5Slanted(Template.config.code);
+
+
+
+
+
+
 
   const [contactInfo, setContactInfo] = useState<{
     siteName?: string;

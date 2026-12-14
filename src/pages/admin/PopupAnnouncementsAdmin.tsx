@@ -3,12 +3,12 @@ import {
   Layers, Plus, Edit2, Trash2, Eye, ExternalLink, Image as ImageIcon,
   Calendar, Clock, CheckCircle2, XCircle, AlertCircle, RefreshCw,
   Sparkles, Video, MessageSquare, ArrowRight, X, Sliders, Upload,
-  Link as LinkIcon, FolderOpen, Check, FileImage, ShieldCheck, Globe
+  Link as LinkIcon, FolderOpen, Check, FileImage, ShieldCheck, Globe, Power
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { PageUrlPicker } from '../../components/common/PageUrlPicker';
 import { PopupAnnouncement } from '../../components/common/SitePopupModal';
-import { FormDrawer, ConfirmDialog, useToast } from '../../UI_Componentes/ui';
+import { FormDrawer, ConfirmDialog, useToast, Switch } from '../../UI_Componentes/ui';
 
 export const PopupAnnouncementsAdmin: React.FC = () => {
   const [popups, setPopups] = useState<PopupAnnouncement[]>([]);
@@ -288,18 +288,90 @@ export const PopupAnnouncementsAdmin: React.FC = () => {
         </div>
       </div>
 
-      {/* Notifications */}
-      {successMsg && (
-        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center gap-3 animate-fade-in">
-          <CheckCircle2 className="w-5 h-5 shrink-0" />
-          <span className="text-sm font-medium">{successMsg}</span>
-        </div>
-      )}
+      {/* Floating Toast Notification - Top Right Corner Only (Does not push content down) */}
+      <div className="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm w-full">
+        {successMsg && (
+          <div className="pointer-events-auto bg-white dark:bg-slate-900 text-slate-800 dark:text-white px-4 py-3 rounded-xl shadow-2xl border border-emerald-500/30 flex items-center gap-3 animate-fade-in ring-1 ring-black/5">
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Success</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{successMsg}</p>
+            </div>
+            <button
+              onClick={() => setSuccessMsg(null)}
+              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md transition-colors cursor-pointer shrink-0"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
-      {error && (
-        <div className="p-4 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 rounded-xl border border-rose-200 dark:border-rose-800 flex items-center gap-3 animate-fade-in">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span className="text-sm font-medium">{error}</span>
+        {error && (
+          <div className="pointer-events-auto bg-white dark:bg-slate-900 text-slate-800 dark:text-white px-4 py-3 rounded-xl shadow-2xl border border-rose-500/30 flex items-center gap-3 animate-fade-in ring-1 ring-black/5">
+            <div className="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <AlertCircle className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">Error</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{error}</p>
+            </div>
+            <button
+              onClick={() => setError(null)}
+              className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md transition-colors cursor-pointer shrink-0"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Metric / Summary Stats Bar */}
+      {!loading && popups.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Popups</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{popups.length}</p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <Layers className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Live on Public Site</p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  {popups.filter(p => p.isActive).length}
+                </span>
+                {popups.filter(p => p.isActive).length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active Now
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Paused / Inactive</p>
+              <p className="text-2xl font-bold text-slate-600 dark:text-slate-300 mt-0.5">
+                {popups.filter(p => !p.isActive).length}
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+              <Power className="w-5 h-5" />
+            </div>
+          </div>
         </div>
       )}
 
@@ -324,114 +396,179 @@ export const PopupAnnouncementsAdmin: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
           {popups.map((p) => (
             <div
               key={p.id}
-              className={`bg-white dark:bg-slate-900 rounded-2xl border ${
+              className={`group bg-white dark:bg-slate-900 rounded-2xl border transition-all duration-200 overflow-hidden flex flex-col ${
                 p.isActive
-                  ? 'border-indigo-200 dark:border-indigo-900/60 shadow-md shadow-indigo-500/5'
-                  : 'border-slate-200 dark:border-slate-800 opacity-75'
-              } overflow-hidden flex flex-col transition-all hover:shadow-lg`}
+                  ? 'border-indigo-200 dark:border-indigo-900/60 shadow-md shadow-indigo-500/5 hover:border-indigo-300 dark:hover:border-indigo-700'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+              }`}
             >
-              {/* Poster Thumbnail / Header */}
-              <div className="relative h-44 bg-slate-950 flex items-center justify-center overflow-hidden">
-                {p.imageUrl ? (
-                  <img src={p.imageUrl} alt={p.title} className="w-full h-full object-cover object-center" />
-                ) : p.popupType === 'VIDEO' ? (
-                  <Video className="w-12 h-12 text-slate-600" />
-                ) : (
-                  <MessageSquare className="w-12 h-12 text-slate-600" />
-                )}
-
-                {/* Badges overlay */}
-                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-md border border-white/20">
-                    {p.popupType}
+              {/* Card Top Header: Type & Status Switch */}
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-800/30 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50 shrink-0">
+                    {p.popupType === 'VIDEO' ? (
+                      <Video className="w-3.5 h-3.5 text-indigo-500" />
+                    ) : p.popupType === 'RICH_TEXT' ? (
+                      <MessageSquare className="w-3.5 h-3.5 text-indigo-500" />
+                    ) : (
+                      <ImageIcon className="w-3.5 h-3.5 text-indigo-500" />
+                    )}
+                    <span>{p.popupType?.replace('_', ' ') || 'POSTER'}</span>
                   </span>
+
                   {p.badgeText && (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-600 text-white shadow-sm">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800/40 truncate max-w-[130px]">
                       {p.badgeText}
                     </span>
                   )}
                 </div>
 
-                {/* Active Toggle Top Right */}
-                <button
-                  type="button"
-                  onClick={() => handleToggleStatus(p.id)}
-                  className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all shadow-md backdrop-blur-md ${
-                    p.isActive
-                      ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                      : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-                  }`}
-                  title="Click to toggle active status"
-                >
-                  <span className={`w-2 h-2 rounded-full ${p.isActive ? 'bg-white animate-pulse' : 'bg-slate-400'}`} />
-                  {p.isActive ? 'Active' : 'Inactive'}
-                </button>
+                {/* Tactile Active / Inactive Switch */}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`text-xs font-semibold select-none cursor-pointer ${
+                      p.isActive
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                    onClick={() => handleToggleStatus(p.id)}
+                  >
+                    {p.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                  <Switch
+                    size="sm"
+                    checked={p.isActive}
+                    onChange={() => handleToggleStatus(p.id)}
+                  />
+                </div>
+              </div>
+
+              {/* Media Thumbnail Container */}
+              <div className="relative aspect-video w-full bg-slate-900 flex items-center justify-center overflow-hidden">
+                {p.imageUrl ? (
+                  <img
+                    src={p.imageUrl}
+                    alt={p.title}
+                    className="w-full h-full object-cover object-center"
+                  />
+                ) : p.popupType === 'VIDEO' ? (
+                  <div className="flex flex-col items-center justify-center gap-2 text-slate-400">
+                    <div className="w-12 h-12 rounded-full bg-indigo-600/30 flex items-center justify-center shadow-inner">
+                      <Video className="w-6 h-6 text-indigo-400" />
+                    </div>
+                    <span className="text-xs font-medium">Video Announcement</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
+                    <MessageSquare className="w-10 h-10" />
+                    <span className="text-xs font-medium">Text & HTML Notice</span>
+                  </div>
+                )}
+
+                {/* Status Overlay Badge */}
+                <div className="absolute top-3 right-3 pointer-events-none z-10">
+                  {p.isActive ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-md">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                      Live on Site
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 shadow-sm border border-slate-700">
+                      Paused
+                    </span>
+                  )}
+                </div>
+
+                {/* Hover Quick Preview Button - Exact image clearly visible behind subtle transparent tint, NO whiteout */}
+                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-20">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewPopup(p)}
+                    className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-900 rounded-xl text-xs font-bold shadow-2xl inline-flex items-center gap-2 transition-transform hover:scale-105 cursor-pointer border border-white/60"
+                  >
+                    <Eye className="w-4 h-4 text-indigo-600" />
+                    Quick Preview
+                  </button>
+                </div>
               </div>
 
               {/* Card Body */}
               <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-1">
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                     {p.title}
                   </h3>
                   {p.heading && (
-                    <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400 mt-0.5 line-clamp-1">
+                    <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400 line-clamp-1">
                       {p.heading}
                     </p>
                   )}
                   {p.description && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
                       {p.description}
                     </p>
                   )}
                 </div>
 
-                {/* Info Pills */}
-                <div className="grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
-                    <span>Delay: {p.delaySeconds ?? 1}s</span>
+                {/* Structured 2x2 Specs Grid */}
+                <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80">
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                    <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <span className="truncate">{p.delaySeconds ?? 1}s Delay</span>
                   </div>
-                  <div className="flex items-center gap-1.5 truncate">
-                    <Sliders className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="truncate">{p.displayFrequency || 'ONCE_PER_DAY'}</span>
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 truncate">
+                    <Sliders className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <span className="truncate">
+                      {p.displayFrequency === 'EVERY_VISIT'
+                        ? 'Every Visit'
+                        : p.displayFrequency === 'ONCE_PER_SESSION'
+                        ? 'Once / Session'
+                        : 'Once Per Day'}
+                    </span>
                   </div>
-                  <div className="col-span-2 flex items-center gap-1.5 truncate">
-                    <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 truncate">
+                    <Globe className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                    <span className="truncate">
+                      {p.targetPages === 'ALL_PAGES' ? 'All Pages' : 'Homepage Only'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 truncate">
+                    <ExternalLink className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                     <span className="truncate font-mono text-[11px]">
-                      {p.targetUrl ? `Target: ${p.targetUrl}` : 'No redirect link (pure poster)'}
+                      {p.targetUrl || 'No Redirect Link'}
                     </span>
                   </div>
                 </div>
 
-                {/* Card Actions */}
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                {/* Card Action Bar */}
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => setPreviewPopup(p)}
-                    className="px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors flex items-center gap-1.5"
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Eye className="w-3.5 h-3.5" /> Preview
+                    <Eye className="w-3.5 h-3.5 text-indigo-500" />
+                    Preview
                   </button>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(p)}
-                      className="p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                      title="Edit"
+                      className="px-3 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Edit2 className="w-4 h-4" />
+                      <Edit2 className="w-3.5 h-3.5" />
+                      Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(p)}
-                      className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                      title="Delete"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
+                      title="Delete popup"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

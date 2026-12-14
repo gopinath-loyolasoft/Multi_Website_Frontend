@@ -28,7 +28,7 @@ export const ModulePageHeaderCustomizer: React.FC<ModulePageHeaderCustomizerProp
 }) => {
   const { siteConfig, refreshConfig } = useTenant();
   const { toast } = useToast();
-  const { styles } = useTemplateTheme();
+  const { styles, isTemplate5 } = useTemplateTheme();
 
   const [isOpen, setIsOpen] = useState(false);
   const [badge, setBadge] = useState(defaultBadge);
@@ -171,19 +171,21 @@ export const ModulePageHeaderCustomizer: React.FC<ModulePageHeaderCustomizerProp
             </div>
 
             <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-[#0b3353] via-[#134975] to-[#0b3353] p-5 text-white shadow-md border border-amber-400/30">
-              {/* Slanted Accent Stripe */}
-              <div 
-                className="absolute top-0 right-0 bottom-0 w-5/12 bg-gradient-to-br from-[#134975]/85 via-[#0b3353]/90 to-[#134975]/80 pointer-events-none hidden md:block z-0 opacity-80"
-                style={{ clipPath: 'polygon(50% 0, 100% 0, 50% 100%, 0% 100%)' }}
-              >
-                <div className="absolute inset-0 border-l-2 border-amber-400/60" style={{ clipPath: 'polygon(50% 0, 51% 0, 1% 100%, 0% 100%)' }} />
-              </div>
+              {/* Slanted Accent Stripe (Only for Template 5) */}
+              {isTemplate5 && (
+                <div 
+                  className="absolute top-0 right-0 bottom-0 w-5/12 bg-gradient-to-br from-[#134975]/85 via-[#0b3353]/90 to-[#134975]/80 pointer-events-none hidden md:block z-0 opacity-80"
+                  style={{ clipPath: 'polygon(50% 0, 100% 0, 50% 100%, 0% 100%)' }}
+                >
+                  <div className="absolute inset-0 border-l-2 border-amber-400/60" style={{ clipPath: 'polygon(50% 0, 51% 0, 1% 100%, 0% 100%)' }} />
+                </div>
+              )}
 
               <div className="relative z-10 space-y-2 max-w-2xl">
                 {badge && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-950/80 text-amber-300 border border-amber-400/40 -skew-x-6">
-                    <Sparkles className="w-3 h-3 text-amber-400 skew-x-6" />
-                    <span className="skew-x-6">{badge}</span>
+                  <div className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-950/80 text-amber-300 border border-amber-400/40 ${isTemplate5 ? '-skew-x-6' : ''}`}>
+                    <Sparkles className={`w-3 h-3 text-amber-400 ${isTemplate5 ? 'skew-x-6' : ''}`} />
+                    <span className={isTemplate5 ? 'skew-x-6' : ''}>{badge}</span>
                   </div>
                 )}
                 <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">

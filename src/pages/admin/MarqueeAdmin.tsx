@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   Volume2,
   Plus,
@@ -18,12 +18,15 @@ import {
   Palette,
   Calendar,
   Clock,
-  RefreshCw
+  RefreshCw,
+  CheckCircle2,
+  Power,
+  Layers
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { MarqueeItem, MarqueeSettings, MarqueeData } from '../../types';
 import { MarqueeBar } from '../../components/common/MarqueeBar';
-import { FormDrawer, ConfirmDialog } from '../../UI_Componentes/ui';
+import { FormDrawer, ConfirmDialog, Switch } from '../../UI_Componentes/ui';
 
 export const MarqueeAdminPage: React.FC = () => {
   const [settings, setSettings] = useState<MarqueeSettings>({
@@ -261,57 +264,113 @@ export const MarqueeAdminPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 font-sans text-slate-900">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Volume2 className="w-6 h-6 text-blue-600" />
-            <span>Marquee Announcement Bar</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Display urgent college notifications, admission alerts, and news bulletins across the very top of the website.
-          </p>
+    <div className="space-y-6 font-sans text-slate-900 dark:text-slate-100">
+      {/* Floating Toast Notification (Top-Right Corner Only) */}
+      {message && (
+        <div className="fixed top-5 right-5 z-50 pointer-events-auto bg-white dark:bg-slate-900 text-slate-800 dark:text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 flex items-center gap-3 animate-fade-in ring-1 ring-black/5 max-w-sm">
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+            message.type === 'success'
+              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+              : 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+          }`}>
+            {message.type === 'success' ? <CheckCircle2 className="w-5 h-5" /> : <X className="w-5 h-5" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className={`text-xs font-semibold ${message.type === 'success' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+              {message.type === 'success' ? 'Success' : 'Error'}
+            </p>
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{message.text}</p>
+          </div>
+          <button
+            onClick={() => setMessage(null)}
+            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md transition-colors cursor-pointer shrink-0"
+            title="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="p-3.5 bg-blue-50 dark:bg-blue-950/60 rounded-2xl text-blue-600 dark:text-blue-400">
+            <Volume2 className="w-8 h-8" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              Marquee Announcement Bar
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Display urgent college notifications, admission alerts, and news bulletins across the very top of the website.
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={fetchMarqueeData}
             disabled={loading}
-            className="p-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-xs font-semibold transition shadow-2xs cursor-pointer"
+            className="p-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             title="Refresh"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-
           <button
             onClick={handleOpenCreateModal}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs shadow-xs transition cursor-pointer"
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md hover:shadow-blue-500/25 flex items-center gap-2 transition-all cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-5 h-5" />
             <span>New Announcement</span>
           </button>
         </div>
       </div>
 
-      {/* Notification banner */}
-      {message && (
-        <div
-          className={`p-3.5 rounded-lg text-xs font-semibold flex items-center justify-between transition-all ${message.type === 'success'
-            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-            : 'bg-red-50 text-red-800 border border-red-200'
-            }`}
-        >
-          <div className="flex items-center gap-2">
-            {message.type === 'success' ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
-            <span>{message.text}</span>
+      {/* Metric / Summary Stats Bar */}
+      {!loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Announcements</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{items.length}</p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <Layers className="w-5 h-5" />
+            </div>
           </div>
-          <button onClick={() => setMessage(null)} className="text-slate-400 hover:text-slate-600">
-            <X className="w-4 h-4" />
-          </button>
+
+          <div className="bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Live on Public Site</p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  {currentlyLiveItems.length}
+                </span>
+                {currentlyLiveItems.length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active Now
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Paused / Inactive</p>
+              <p className="text-2xl font-bold text-slate-600 dark:text-slate-300 mt-0.5">
+                {items.filter((i) => !i.isActive).length}
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+              <Power className="w-5 h-5" />
+            </div>
+          </div>
         </div>
       )}
-
       {/* LIVE PREVIEW BOX (DARK & LIGHT MODE) */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
         <div className="p-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/60">
@@ -323,7 +382,7 @@ export const MarqueeAdminPage: React.FC = () => {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium hidden sm:inline">
-              Status: {settings.isActive ? '🟢 Active & Ticking' : '🔴 Inactive (Bar hidden)'}
+              Status: {settings.isActive ? 'ðŸŸ¢ Active & Ticking' : 'ðŸ”´ Inactive (Bar hidden)'}
             </span>
             <button
               type="button"
@@ -592,7 +651,7 @@ export const MarqueeAdminPage: React.FC = () => {
                               <Clock className="w-3 h-3 text-slate-400" />
                               <span>
                                 {item.startDate ? new Date(item.startDate).toLocaleDateString() : 'Immediate'}
-                                {' → '}
+                                {' â†’ '}
                                 {item.endDate ? new Date(item.endDate).toLocaleDateString() : 'No Expiry'}
                               </span>
                             </span>

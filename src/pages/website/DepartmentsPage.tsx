@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Search, GraduationCap, ArrowRight, ChevronRight, AlertCircle, BookOpen, Clock } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
-import { useTheme } from '../../themes/ThemeContext';
+import { useTheme, isTemplate5Slanted } from '../../themes/ThemeContext';
 import { useTenant } from '../../tenant/TenantContext';
 import { useActiveTemplate } from '../../templates/templateRegistry';
 import { Course, Department } from '../../types';
@@ -59,6 +59,7 @@ export const DepartmentsPage: React.FC = () => {
   const subtitleText = headerConfig?.subtitle || 'Explore our world-class academic departments, cutting-edge research facilities, and expert faculty leadership.';
 
   const { isArtsAndScience, isMedical, isUniversity } = useTheme();
+  const isSlanted = isTemplate5Slanted(Template.config.code);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -168,7 +169,7 @@ export const DepartmentsPage: React.FC = () => {
 
       {/* ── 2. FILTER & SEARCH CONTROLS ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
-        <div className={`bg-white dark:bg-slate-900 shadow-sm border p-4 sm:p-5 flex flex-col md:flex-row gap-4 items-center justify-between ${isArtsAndScience ? 'rounded-none border-l-4 border-l-[#e5a912] border-slate-200 shadow-md' : 'rounded-2xl border-slate-200/80 dark:border-slate-800'}`}>
+        <div className={`bg-white dark:bg-slate-900 shadow-sm border p-4 sm:p-5 flex flex-col md:flex-row gap-4 items-center justify-between ${isSlanted ? 'rounded-none border-l-4 border-l-[#e5a912] border-slate-200 shadow-md' : 'rounded-2xl border-slate-200/80 dark:border-slate-800'}`}>
           {/* Stream Filter Pills */}
           {availableStreams.length > 1 ? (
             <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
@@ -177,16 +178,16 @@ export const DepartmentsPage: React.FC = () => {
                   key={st}
                   onClick={() => setSelectedStream(st)}
                   className={`px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                    isArtsAndScience ? '-skew-x-12 ' : 'rounded-xl '
+                    isSlanted ? '-skew-x-12 ' : 'rounded-xl '
                   } ${
                     selectedStream === st
-                      ? isArtsAndScience
+                      ? isSlanted
                         ? 'bg-[#134975] text-amber-300 shadow-md'
                         : 'bg-blue-600 text-white shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  <span className={isArtsAndScience ? 'inline-block skew-x-12' : ''}>
+                  <span className={isSlanted ? 'inline-block skew-x-12' : ''}>
                     {st}
                   </span>
                 </button>
@@ -322,12 +323,12 @@ export const DepartmentsPage: React.FC = () => {
                                 <div className="absolute top-3 left-3">
                                   <span
                                     className={`px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider shadow-xs ${
-                                      isArtsAndScience
+                                      isSlanted
                                         ? 'bg-[#134975] text-amber-300 -skew-x-12 rounded-none'
                                         : 'rounded-md bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-800 dark:text-slate-200 border border-white/20'
                                     }`}
                                   >
-                                    <span className={isArtsAndScience ? 'inline-block skew-x-12' : ''}>
+                                    <span className={isSlanted ? 'inline-block skew-x-12' : ''}>
                                       {course.degreeLevel}
                                     </span>
                                   </span>

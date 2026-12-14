@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { CalendarDays, MapPin, ArrowLeft, CheckCircle, Send, AlertCircle } from 'lucide-react';
 import { EventItem } from '../../types';
 import { apiClient } from '../../services/apiClient';
-import { useTheme } from '../../themes/ThemeContext';
+import { useTheme, isTemplate5Slanted } from '../../themes/ThemeContext';
 import { useActiveTemplate } from '../../templates/templateRegistry';
 import { useTenant } from '../../tenant/TenantContext';
 import { TemplateCard } from '../../components/website/TemplateCard';
@@ -16,12 +16,13 @@ export const EventsListPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const isSlanted =
-    Template.config.code === 'DESIGN_3D_MODERN' ||
-    Template.config.code === 'SALESIAN_SLANTED' ||
-    Template.config.code === 'ARTS_SCIENCE_MODERN' ||
-    Template.config.code === 'TEMPLATE2' ||
-    Template.config.code === 'TEMPLATE_2';
+  const isSlanted = isTemplate5Slanted(Template.config.code);
+
+
+
+
+
+
 
   const headerConfig =
     siteConfig?.settings?.socialLinks?.pageHeaders?.events ||

@@ -15,6 +15,7 @@ import { EventItem } from '../../types';
 import { apiClient } from '../../services/apiClient';
 import { SectionError } from './SectionError';
 import { useTemplateTheme } from '../../themes/ThemeContext';
+import { DotGridOverlay } from '../common/SlantedGeometry';
 
 interface EventsSectionProps {
   content: {
@@ -39,9 +40,10 @@ const formatEventDateParts = (dateStr?: string) => {
 };
 
 export const EventsSection: React.FC<EventsSectionProps> = ({ content }) => {
-  const { styles } = useTemplateTheme();
+  const { styles, isTemplate5, isArtsAndScience, isMedical } = useTemplateTheme();
   const eventStyles = styles.events;
   const layoutVariant = eventStyles.layoutVariant || (eventStyles.isCentered ? 'timeline' : 'cards');
+  const isSlanted = isTemplate5;
 
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,14 +79,13 @@ export const EventsSection: React.FC<EventsSectionProps> = ({ content }) => {
   if (!loading && events.length === 0) return null;
 
   // =========================================================================
-  // 1. TEMPLATE 2 & TEMPLATE 5: 3D DESIGNED UPCOMING EVENTS
+  // 1. TEMPLATE 5: 3D SLANTED UPCOMING EVENTS
   // =========================================================================
-  const { isArtsAndScience } = useTemplateTheme();
-  if (isArtsAndScience || layoutVariant === 'slanted') {
+  if (isSlanted) {
     return (
-      <section className="py-12 sm:py-16 bg-white relative overflow-hidden">
-        {/* Subtle geometric pattern */}
-        <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#134975_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+      <section className="py-12 sm:py-16 bg-slate-50 dark:bg-slate-950 relative overflow-hidden">
+        {/* Architectural Dot Grid texture matching reference */}
+        <DotGridOverlay dotColor="#134975" dotSize={1.1} gap={18} opacity={0.06} />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Header */}

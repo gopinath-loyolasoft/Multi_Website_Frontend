@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { 
   BarChart3, 
   Plus, 
@@ -24,11 +24,14 @@ import {
   Target,
   HeartPulse,
   Landmark,
-  Cpu
+  Cpu,
+  CheckCircle2,
+  Power,
+  Layers
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { StatItem } from '../../types';
-import { FormDrawer, ConfirmDialog, useToast } from '../../UI_Componentes/ui';
+import { FormDrawer, ConfirmDialog, useToast, Switch } from '../../UI_Componentes/ui';
 
 // Icon mapping helper for visual cards
 const getStatIcon = (iconName?: string) => {
@@ -319,49 +322,112 @@ export const StatsAdminPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-sans text-slate-900 dark:text-slate-100">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5">
-            <BarChart3 className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            <span>Stats Counter Bar</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Display live achievements, student body size, placement rates, and faculty metrics across your homepage.
-          </p>
+      {/* Floating Toast Notification (Top-Right Corner Only) */}
+      {message && (
+        <div className="fixed top-5 right-5 z-50 pointer-events-auto bg-white dark:bg-slate-900 text-slate-800 dark:text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 flex items-center gap-3 animate-fade-in ring-1 ring-black/5 max-w-sm">
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+            message.type === 'success'
+              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+              : 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+          }`}>
+            {message.type === 'success' ? <CheckCircle2 className="w-5 h-5" /> : <X className="w-5 h-5" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className={`text-xs font-semibold ${message.type === 'success' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+              {message.type === 'success' ? 'Success' : 'Error'}
+            </p>
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{message.text}</p>
+          </div>
+          <button
+            onClick={() => setMessage(null)}
+            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md transition-colors cursor-pointer shrink-0"
+            title="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="p-3.5 bg-blue-50 dark:bg-blue-950/60 rounded-2xl text-blue-600 dark:text-blue-400">
+            <BarChart3 className="w-8 h-8" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              Stats Counter Bar
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Display live achievements, student body size, placement rates, and faculty metrics across your homepage.
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={fetchStats}
             disabled={loading}
-            className="p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-slate-600 dark:text-slate-400 rounded-lg text-xs font-semibold transition shadow-2xs cursor-pointer"
+            className="p-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             title="Refresh"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            onClick={handleOpenCreate}
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md hover:shadow-blue-500/25 flex items-center gap-2 transition-all cursor-pointer"
+          >
+            <Plus className="w-5 h-5" />
+            <span>Add Stat Counter</span>
           </button>
         </div>
       </div>
 
-      {/* Notification Banner */}
-      {message && (
-        <div
-          className={`p-3.5 rounded-lg text-xs font-semibold flex items-center justify-between transition-all ${
-            message.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-              : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {message.type === 'success' ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
-            <span>{message.text}</span>
+      {/* Metric / Summary Stats Bar */}
+      {!loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Counter Cards</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{stats.length}</p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <Layers className="w-5 h-5" />
+            </div>
           </div>
-          <button onClick={() => setMessage(null)} className="text-slate-400 hover:text-slate-600">
-            <X className="w-4 h-4" />
-          </button>
+
+          <div className="bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Live on Public Site</p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  {activeStats.length}
+                </span>
+                {activeStats.length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active Now
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Paused / Inactive</p>
+              <p className="text-2xl font-bold text-slate-600 dark:text-slate-300 mt-0.5">
+                {stats.length - activeStats.length}
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+              <Power className="w-5 h-5" />
+            </div>
+          </div>
         </div>
       )}
-
       {/* Top Collapsible Visual Live Preview Monitor */}
       <div className="bg-slate-900 rounded-xl border border-slate-800 shadow-md overflow-hidden">
         <div className="p-4 flex items-center justify-between border-b border-slate-800">

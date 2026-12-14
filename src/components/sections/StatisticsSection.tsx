@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useTenant } from '../../tenant/TenantContext';
 import { useTemplateTheme } from '../../themes/ThemeContext';
+import { DotGridOverlay } from '../common/SlantedGeometry';
 
 interface StatItem {
   label: string;
@@ -206,8 +207,12 @@ const AnimatedStatValue: React.FC<{ value: string | number; suffix?: string; isV
 
 export const StatisticsSection: React.FC<StatisticsProps> = ({ content }) => {
   const { siteConfig } = useTenant();
-  const { styles } = useTemplateTheme();
+  const { templateCode, styles, isArtsAndScience, isUniversity, isTemplate5 } = useTemplateTheme();
   const s = styles.statistics;
+
+  const isSlanted = isTemplate5;
+  const isGlass = templateCode === 'DESIGN_3D_GLASS' || templateCode === 'GLASS_3D';
+  const isHeritage = isArtsAndScience || isUniversity || templateCode === 'ARTS_SCIENCE_MODERN' || templateCode === 'UNIVERSITY_MODERN';
 
   const sectionRef = React.useRef<HTMLElement>(null);
   const [isInView, setIsInView] = React.useState(false);
@@ -252,44 +257,73 @@ export const StatisticsSection: React.FC<StatisticsProps> = ({ content }) => {
     : (siteConfig?.statsSettings?.subtitle !== undefined ? siteConfig.statsSettings.subtitle : 'Excellence in Numbers');
 
   return (
-    <section ref={sectionRef} className={`py-8 sm:py-10 relative overflow-hidden ${s.sectionBg}`}>
+    <section ref={sectionRef} className={`py-8 sm:py-12 relative overflow-hidden ${
+      isSlanted ? 'bg-slate-50 dark:bg-slate-950 py-12' : s.sectionBg
+    }`}>
       {/* Template Background Pattern / Ambient Wash */}
       <div 
         className="absolute inset-0 pointer-events-none"
         style={s.bgPatternOverlay}
       />
 
-      {/* 3D Slanted Parallelogram Band Accent (Narrowed & Shifted Right) */}
-      <div 
-        className="absolute top-0 right-0 bottom-0 w-5/12 bg-gradient-to-br from-[#134975]/85 via-[#0b3353]/90 to-[#134975]/80 pointer-events-none hidden md:block z-0"
-        style={{ clipPath: 'polygon(50% 0, 100% 0, 50% 100%, 0% 100%)' }}
-      >
-        {/* Crisp Golden Slanted Edge Line */}
-        <div 
-          className="absolute inset-0 border-l-2 border-amber-400/60" 
-          style={{ clipPath: 'polygon(50% 0, 51% 0, 1% 100%, 0% 100%)' }}
-        />
-        {/* Subtle Inner Micro Grid Texture */}
-        <div className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(#e5a912_1px,transparent_1px)] [background-size:16px_16px]" />
-      </div>
+      {/* 3D Slanted Parallelogram Band Accent (Shown ONLY for Slanted Template) */}
+      {isSlanted && (
+        <>
+          <div 
+            className="absolute top-0 right-0 bottom-0 w-5/12 bg-gradient-to-br from-[#134975]/90 via-[#0b3353]/95 to-[#134975]/85 pointer-events-none hidden md:block z-0"
+            style={{ clipPath: 'polygon(35% 0, 100% 0, 100% 100%, 0% 100%)' }}
+          >
+            {/* Crisp Golden Slanted Edge Line */}
+            <div 
+              className="absolute inset-0 border-l-2 border-amber-400/80" 
+              style={{ clipPath: 'polygon(35% 0, 36% 0, 1% 100%, 0% 100%)' }}
+            />
+            {/* Architectural Dot Matrix Texture */}
+            <DotGridOverlay dotColor="#e5a912" dotSize={1.2} gap={16} opacity={0.15} />
+          </div>
+          <DotGridOverlay dotColor="#134975" dotSize={1.1} gap={20} opacity={0.04} />
+        </>
+      )}
+
+      {isHeritage && (
+        <div className="absolute inset-0 opacity-[0.025] bg-[radial-gradient(#854d0e_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
+      )}
 
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
         <div className={`mb-6 sm:mb-8 space-y-2 ${s.headerAlignment}`}>
           {sectionBadge && (
-            <div className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${s.headerBadge}`}>
-              <Sparkles className="w-3 h-3" />
-              <span>{sectionBadge}</span>
-            </div>
+            isSlanted ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold uppercase tracking-wider -skew-x-12 bg-[#134975] text-amber-300 border border-amber-400/40 shadow-xs">
+                <span className="skew-x-12 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{sectionBadge}</span>
+                </span>
+              </div>
+            ) : isHeritage ? (
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-950 border border-amber-300/80">
+                <Sparkles className="w-3 h-3 text-amber-700" />
+                <span>{sectionBadge}</span>
+              </div>
+            ) : (
+              <div className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${s.headerBadge}`}>
+                <Sparkles className="w-3 h-3" />
+                <span>{sectionBadge}</span>
+              </div>
+            )
           )}
           {sectionTitle && (
-            <h2 className={`text-2xl sm:text-[32px] font-extrabold tracking-tight drop-shadow-xs leading-tight ${s.headerTitleFont}`}>
+            <h2 className={`text-2xl sm:text-[32px] font-extrabold tracking-tight drop-shadow-xs leading-tight ${
+              isHeritage ? 'font-serif text-amber-950 dark:text-amber-100' : s.headerTitleFont
+            }`}>
               {sectionTitle}
             </h2>
           )}
           {sectionSubtitle && (
-            <p className={`text-xs sm:text-[14px] font-normal max-w-2xl mx-auto mt-1 ${s.headerSubtitleFont}`}>
+            <p className={`text-xs sm:text-[14px] font-normal max-w-2xl mx-auto mt-1 ${
+              isHeritage ? 'font-serif text-stone-600 dark:text-stone-400' : s.headerSubtitleFont
+            }`}>
               {sectionSubtitle}
             </p>
           )}
@@ -300,6 +334,91 @@ export const StatisticsSection: React.FC<StatisticsProps> = ({ content }) => {
           <div className={gridConfig.grid}>
             {stats.map((st, idx) => {
               const Icon = getStatIcon(st.icon);
+
+              // 1. Slanted Parallelogram Stats
+              if (isSlanted) {
+                return (
+                  <div
+                    key={idx}
+                    className="relative overflow-hidden group min-h-[130px] p-4 sm:p-5 -skew-x-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md hover:shadow-xl hover:border-amber-400 transition-all duration-300 flex flex-col items-center justify-center text-center hover:-translate-y-1"
+                  >
+                    {/* Top Golden Accent */}
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-[#134975]" />
+
+                    {/* Stat Icon Box */}
+                    <div className="w-10 h-10 -skew-x-6 bg-[#134975] text-amber-300 border border-amber-400/40 rounded-sm flex items-center justify-center mb-2.5 shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                      <div className="skew-x-12">
+                        <Icon className="w-[18px] h-[18px] stroke-[2.2]" />
+                      </div>
+                    </div>
+
+                    {/* Counter Skewed Text */}
+                    <div className="skew-x-6 space-y-1">
+                      <div className="flex items-baseline justify-center tracking-tight font-sans font-black text-2xl sm:text-3xl text-slate-900 dark:text-white leading-none">
+                        <AnimatedStatValue 
+                          value={st.value} 
+                          suffix={st.suffix} 
+                          isVisible={isInView} 
+                        />
+                      </div>
+                      <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 line-clamp-1">
+                        {st.label}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              // 2. Glassmorphism Stats
+              if (isGlass) {
+                return (
+                  <div
+                    key={idx}
+                    className="relative overflow-hidden group min-h-[125px] p-4 sm:p-5 rounded-2xl backdrop-blur-xl bg-white/70 dark:bg-slate-900/70 border border-white/60 dark:border-white/10 shadow-lg hover:shadow-2xl transition-all duration-300 flex flex-col items-center justify-center text-center hover:-translate-y-1"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200/60 dark:border-sky-800 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-2 shrink-0 group-hover:scale-110 transition-transform">
+                      <Icon className="w-[18px] h-[18px] stroke-[2.2]" />
+                    </div>
+                    <div className="flex items-baseline justify-center tracking-tight font-sans font-extrabold text-2xl sm:text-[28px] text-slate-900 dark:text-white leading-none">
+                      <AnimatedStatValue 
+                        value={st.value} 
+                        suffix={st.suffix} 
+                        isVisible={isInView} 
+                      />
+                    </div>
+                    <div className="mt-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 line-clamp-1">
+                      {st.label}
+                    </div>
+                  </div>
+                );
+              }
+
+              // 3. Heritage Framed Stats
+              if (isHeritage) {
+                return (
+                  <div
+                    key={idx}
+                    className="relative overflow-hidden group min-h-[125px] p-4 sm:p-5 rounded-sm bg-amber-50/40 dark:bg-stone-900/50 border-2 border-amber-900/20 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center text-center hover:-translate-y-0.5"
+                  >
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700" />
+                    <div className="w-9 h-9 rounded-sm bg-amber-100 text-amber-900 border border-amber-300 flex items-center justify-center mb-2 shrink-0">
+                      <Icon className="w-4 h-4 stroke-[2.2]" />
+                    </div>
+                    <div className="flex items-baseline justify-center font-serif font-black text-2xl sm:text-[28px] text-amber-950 dark:text-amber-100 leading-none">
+                      <AnimatedStatValue 
+                        value={st.value} 
+                        suffix={st.suffix} 
+                        isVisible={isInView} 
+                      />
+                    </div>
+                    <div className="mt-1.5 font-serif text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400 line-clamp-1">
+                      {st.label}
+                    </div>
+                  </div>
+                );
+              }
+
+              // 4. Default Modern Engineering Stats
               return (
                 <div 
                   key={idx} 

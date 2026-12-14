@@ -96,48 +96,28 @@ export const MedicalHeroTemplate: React.FC<HeroTemplateProps> = ({
               {slide.buttonText && (
                 <Link
                   to={slide.buttonUrl || '/courses'}
-                  className="group inline-flex items-stretch rounded-none shadow-2xl transition-all duration-300 transform hover:-translate-y-0.5 select-none overflow-visible"
+                  className="group inline-flex items-center gap-2.5 px-6 sm:px-8 py-3 sm:py-3.5 bg-[#F0A500] hover:bg-[#E59A00] text-slate-950 font-black text-xs sm:text-sm tracking-wide rounded-xl shadow-xl transition-all duration-300 transform hover:-translate-y-0.5"
                 >
-                  {/* Left Golden Yellow Block */}
-                  <span className="flex items-center justify-center px-6 sm:px-8 py-3 sm:py-3.5 bg-[#F0A500] group-hover:bg-[#E59A00] text-slate-950 font-black text-xs sm:text-sm tracking-wide transition-colors">
-                    {slide.buttonText}
-                  </span>
-                  {/* Right Slanted Black Parallelogram with Yellow Top-Right Accent */}
-                  <span className="relative flex items-center justify-center px-4 sm:px-5 bg-black border-t-2 border-r-[3px] border-yellow-400 transform -skew-x-[20deg] origin-bottom transition-all duration-300 -ml-2">
-                    <span className="transform skew-x-[20deg] flex items-center justify-center">
-                      <ChevronsRight className="w-4 h-4 sm:w-5 sm:h-5 text-white transform group-hover:translate-x-1 transition-transform duration-200" />
-                    </span>
-                  </span>
+                  <span>{slide.buttonText}</span>
+                  <ChevronsRight className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 transform group-hover:translate-x-1 transition-transform duration-200" />
                 </Link>
               )}
 
               {slide.secondaryButtonText ? (
                 <Link
                   to={slide.secondaryButtonUrl || '/about'}
-                  className="group inline-flex items-stretch rounded-none shadow-2xl transition-all duration-300 transform hover:-translate-y-0.5 select-none overflow-visible"
+                  className="group inline-flex items-center gap-2 px-5 sm:px-7 py-3 sm:py-3.5 bg-slate-900/90 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm tracking-wide rounded-xl border border-slate-700 shadow-xl transition-all duration-300 transform hover:-translate-y-0.5"
                 >
-                  <span className="flex items-center justify-center px-5 sm:px-7 py-3 sm:py-3.5 bg-slate-900/90 group-hover:bg-slate-800 text-white font-bold text-xs sm:text-sm tracking-wide border-t border-b border-l border-slate-700 transition-colors">
-                    {slide.secondaryButtonText}
-                  </span>
-                  <span className="relative flex items-center justify-center px-4 sm:px-5 bg-slate-950 border-t-2 border-r-[3px] border-teal-400 transform -skew-x-[20deg] origin-bottom transition-all duration-300 -ml-2">
-                    <span className="transform skew-x-[20deg] flex items-center justify-center">
-                      <ChevronsRight className="w-4 h-4 sm:w-5 sm:h-5 text-teal-300 transform group-hover:translate-x-1 transition-transform duration-200" />
-                    </span>
-                  </span>
+                  <span>{slide.secondaryButtonText}</span>
+                  <ChevronsRight className="w-4 h-4 sm:w-5 sm:h-5 text-teal-300 transform group-hover:translate-x-1 transition-transform duration-200" />
                 </Link>
               ) : (
                 <Link
                   to="/about"
-                  className="group inline-flex items-stretch rounded-none shadow-2xl transition-all duration-300 transform hover:-translate-y-0.5 select-none overflow-visible"
+                  className="group inline-flex items-center gap-2 px-5 sm:px-7 py-3 sm:py-3.5 bg-slate-900/90 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm tracking-wide rounded-xl border border-slate-700 shadow-xl transition-all duration-300 transform hover:-translate-y-0.5"
                 >
-                  <span className="flex items-center justify-center px-5 sm:px-7 py-3 sm:py-3.5 bg-slate-900/90 group-hover:bg-slate-800 text-white font-bold text-xs sm:text-sm tracking-wide border-t border-b border-l border-slate-700 transition-colors">
-                    Hospital & Specialties
-                  </span>
-                  <span className="relative flex items-center justify-center px-4 sm:px-5 bg-slate-950 border-t-2 border-r-[3px] border-teal-400 transform -skew-x-[20deg] origin-bottom transition-all duration-300 -ml-2">
-                    <span className="transform skew-x-[20deg] flex items-center justify-center">
-                      <ChevronsRight className="w-4 h-4 sm:w-5 sm:h-5 text-teal-300 transform group-hover:translate-x-1 transition-transform duration-200" />
-                    </span>
-                  </span>
+                  <span>Hospital & Specialties</span>
+                  <ChevronsRight className="w-4 h-4 sm:w-5 sm:h-5 text-teal-300 transform group-hover:translate-x-1 transition-transform duration-200" />
                 </Link>
               )}
             </div>
@@ -223,31 +203,19 @@ export const MedicalHeroTemplate: React.FC<HeroTemplateProps> = ({
                     {cardPrimaryButtonText && (
                       <Link
                         to={cardPrimaryButtonUrl || '/admissions'}
-                        className="group w-full inline-flex items-stretch rounded-none shadow-lg transition-all duration-300 transform hover:-translate-y-0.5 overflow-visible"
+                        className="group w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 bg-[#F0A500] hover:bg-[#E59A00] text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl shadow-md transition-all duration-300 transform hover:-translate-y-0.5"
                       >
-                        <span className="flex-1 flex items-center justify-center py-2.5 px-4 bg-[#F0A500] group-hover:bg-[#E59A00] text-slate-950 font-black text-xs uppercase tracking-wider transition-colors">
-                          {cardPrimaryButtonText}
-                        </span>
-                        <span className="relative flex items-center justify-center px-4 bg-black border-t-2 border-r-[3px] border-yellow-400 transform -skew-x-[20deg] origin-bottom -ml-2">
-                          <span className="transform skew-x-[20deg] flex items-center justify-center">
-                            <ChevronsRight className="w-3.5 h-3.5 text-white group-hover:translate-x-1 transition-transform" />
-                          </span>
-                        </span>
+                        <span>{cardPrimaryButtonText}</span>
+                        <ChevronsRight className="w-3.5 h-3.5 text-slate-950 group-hover:translate-x-1 transition-transform" />
                       </Link>
                     )}
                     {cardSecondaryButtonText && (
                       <Link
                         to={cardSecondaryButtonUrl || '/courses'}
-                        className="group w-full inline-flex items-stretch rounded-none shadow-lg transition-all duration-300 transform hover:-translate-y-0.5 overflow-visible"
+                        className="group w-full inline-flex items-center justify-center gap-2 py-2 px-4 bg-slate-900/90 hover:bg-slate-800 text-slate-200 font-bold text-xs uppercase tracking-wider rounded-xl border border-slate-700 shadow-md transition-all duration-300 transform hover:-translate-y-0.5"
                       >
-                        <span className="flex-1 flex items-center justify-center py-2 px-4 bg-slate-900/90 group-hover:bg-slate-800 text-slate-200 font-bold text-xs uppercase tracking-wider border-t border-b border-l border-slate-700 transition-colors">
-                          {cardSecondaryButtonText}
-                        </span>
-                        <span className="relative flex items-center justify-center px-4 bg-slate-950 border-t-2 border-r-[3px] border-teal-400 transform -skew-x-[20deg] origin-bottom -ml-2">
-                          <span className="transform skew-x-[20deg] flex items-center justify-center">
-                            <ChevronsRight className="w-3.5 h-3.5 text-teal-300 group-hover:translate-x-1 transition-transform" />
-                          </span>
-                        </span>
+                        <span>{cardSecondaryButtonText}</span>
+                        <ChevronsRight className="w-3.5 h-3.5 text-teal-300 group-hover:translate-x-1 transition-transform" />
                       </Link>
                     )}
                   </div>

@@ -6,6 +6,7 @@ import { useActiveTemplate } from '../../templates/templateRegistry';
 import { PdfDocumentViewerModal } from '../../components/common/PdfDocumentViewerModal';
 import { TemplateCard } from '../../components/website/TemplateCard';
 import { useTenant } from '../../tenant/TenantContext';
+import { isTemplate5Slanted } from '../../themes/ThemeContext';
 import { Course } from '../../types';
 
 const DEFAULT_COURSE_IMAGES: Record<string, string> = {
@@ -50,12 +51,13 @@ export const CoursesPage: React.FC = () => {
   const Template = useActiveTemplate();
   const headerConfig = siteConfig?.settings?.socialLinks?.pageHeaders?.courses || siteConfig?.settings?.pageHeaders?.courses;
 
-  const isSlanted =
-    Template.config.code === 'DESIGN_3D_MODERN' ||
-    Template.config.code === 'SALESIAN_SLANTED' ||
-    Template.config.code === 'ARTS_SCIENCE_MODERN' ||
-    Template.config.code === 'TEMPLATE2' ||
-    Template.config.code === 'TEMPLATE_2';
+  const isSlanted = isTemplate5Slanted(Template.config.code);
+
+
+
+
+
+
 
   const badgeText = headerConfig?.badge || (isSlanted ? 'Curriculum & Degree Programs' : Template.config.code === 'MEDICAL_MODERN' ? 'Clinical & Medical Degrees' : Template.config.code === 'UNIVERSITY_MODERN' ? 'Multi-Disciplinary Curricula' : 'Courses & Programs');
   const titleText = headerConfig?.title || 'Courses & Programs';

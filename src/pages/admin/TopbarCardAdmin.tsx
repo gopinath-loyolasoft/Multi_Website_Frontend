@@ -21,7 +21,7 @@ import {
   Palette
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
-import { useToast } from '../../UI_Componentes/ui';
+import { useToast, Switch } from '../../UI_Componentes/ui';
 import { useTenant } from '../../tenant/TenantContext';
 import { useTheme } from '../../themes/ThemeContext';
 import { IconPicker, getLucideIcon } from '../../components/common/IconPicker';
@@ -249,40 +249,89 @@ export const TopbarCardAdminPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-sans text-slate-900 dark:text-slate-100">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <Megaphone className="w-6 h-6 text-blue-600" />
-            <span>Topbar Announcement Card</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage topbar emergency hotline, accreditation highlights, notification ticker, and action links.
-          </p>
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="p-3.5 bg-blue-50 dark:bg-blue-950/60 rounded-2xl text-blue-600 dark:text-blue-400">
+            <Megaphone className="w-8 h-8" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              Topbar Announcement Card
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Manage topbar emergency hotline, accreditation highlights, notification ticker, and action links.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={fetchSettings}
             disabled={loading}
-            className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-semibold transition shadow-xs cursor-pointer"
+            className="p-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             title="Refresh"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-
           <button
             type="button"
             onClick={() => handleSave()}
             disabled={saving || loading}
-            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold rounded-xl shadow-md hover:shadow-blue-500/25 flex items-center gap-2 transition-all cursor-pointer"
           >
-            <Save className="w-4 h-4" />
+            <Save className="w-5 h-5" />
             <span>{saving ? 'Saving...' : 'Save Changes'}</span>
           </button>
         </div>
       </div>
+
+      {/* Metric / Summary Stats Bar */}
+      {!loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Card Configuration</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5 capitalize">{position} Alignment</p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <Layers className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Live on Public Site</p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  {isActive ? 1 : 0}
+                </span>
+                {isActive && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active Now
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Paused / Inactive</p>
+              <p className="text-2xl font-bold text-slate-600 dark:text-slate-300 mt-0.5">
+                {isActive ? 0 : 1}
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+              <Power className="w-5 h-5" />
+            </div>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="p-12 text-center text-slate-500 font-semibold bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -294,7 +343,7 @@ export const TopbarCardAdminPage: React.FC = () => {
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-3">
-                <div className={`w-3 h-3 rounded-full ${isActive ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'}`} />
+                <div className={`w-3 h-3 rounded-full ${isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                     Status: {isActive ? 'ACTIVE & VISIBLE' : 'INACTIVE (Hidden)'}
@@ -307,19 +356,17 @@ export const TopbarCardAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Active Toggle */}
-              <button
-                type="button"
-                onClick={() => setIsActive(!isActive)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer shadow-xs ${
-                  isActive
-                    ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                    : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
-                }`}
-              >
-                <Power className="w-4 h-4" />
-                <span>{isActive ? 'Active (Turn OFF)' : 'Inactive (Turn ON)'}</span>
-              </button>
+              {/* Active Toggle Switch */}
+              <div className="flex items-center gap-2">
+                <span className={`text-xs font-semibold ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`}>
+                  {isActive ? 'Active' : 'Inactive'}
+                </span>
+                <Switch
+                  size="sm"
+                  checked={isActive}
+                  onChange={(checked) => setIsActive(checked)}
+                />
+              </div>
             </div>
 
             {/* Live Interactive Preview Box */}

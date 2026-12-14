@@ -26,7 +26,7 @@ interface DepartmentsProps {
 }
 
 export const DepartmentsSection: React.FC<DepartmentsProps> = ({ content }) => {
-  const { styles } = useTemplateTheme();
+  const { styles, isTemplate5 } = useTemplateTheme();
   const deptStyles = styles.departments;
 
   const [fetchedDepts, setFetchedDepts] = React.useState<DeptItem[]>([]);
@@ -79,19 +79,21 @@ export const DepartmentsSection: React.FC<DepartmentsProps> = ({ content }) => {
         }}
       />
 
-      {/* 3D Slanted Parallelogram Band Accent (Narrowed & Shifted Right) */}
-      <div 
-        className="absolute top-0 right-0 bottom-0 w-5/12 bg-gradient-to-br from-[#134975]/85 via-[#0b3353]/90 to-[#134975]/80 pointer-events-none hidden md:block z-0"
-        style={{ clipPath: 'polygon(50% 0, 100% 0, 50% 100%, 0% 100%)' }}
-      >
-        {/* Crisp Golden Slanted Edge Line */}
+      {/* 3D Slanted Parallelogram Band Accent (Shown EXCLUSIVELY for Template 5) */}
+      {isTemplate5 && (
         <div 
-          className="absolute inset-0 border-l-2 border-amber-400/60" 
-          style={{ clipPath: 'polygon(50% 0, 51% 0, 1% 100%, 0% 100%)' }}
-        />
-        {/* Subtle Inner Micro Grid Texture */}
-        <div className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(#e5a912_1px,transparent_1px)] [background-size:16px_16px]" />
-      </div>
+          className="absolute top-0 right-0 bottom-0 w-5/12 bg-gradient-to-br from-[#134975]/85 via-[#0b3353]/90 to-[#134975]/80 pointer-events-none hidden md:block z-0"
+          style={{ clipPath: 'polygon(50% 0, 100% 0, 50% 100%, 0% 100%)' }}
+        >
+          {/* Crisp Golden Slanted Edge Line */}
+          <div 
+            className="absolute inset-0 border-l-2 border-amber-400/60" 
+            style={{ clipPath: 'polygon(50% 0, 51% 0, 1% 100%, 0% 100%)' }}
+          />
+          {/* Subtle Inner Micro Grid Texture */}
+          <div className="absolute inset-0 opacity-[0.07] bg-[radial-gradient(#e5a912_1px,transparent_1px)] [background-size:16px_16px]" />
+        </div>
+      )}
 
       <div className="max-w-screen-2xl mx-auto px-6 sm:px-10 lg:px-16 relative z-10">
         

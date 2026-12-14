@@ -102,8 +102,8 @@ export const NewsSection: React.FC<NewsSectionProps> = ({ content }) => {
   // =========================================================================
   // 1. TEMPLATE 2 & TEMPLATE 5: 3D DESIGNED CAMPUS NEWS CARDS
   // =========================================================================
-  const { isArtsAndScience } = useTemplateTheme();
-  if (isArtsAndScience || layoutVariant === 'slanted') {
+  const { isTemplate5 } = useTemplateTheme();
+  if (isTemplate5) {
     return (
       <section className="py-12 sm:py-16 bg-slate-50 relative overflow-hidden">
         {/* Subtle geometric dot backdrop */}

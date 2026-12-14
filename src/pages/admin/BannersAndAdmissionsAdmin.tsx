@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { 
   Sliders, 
   UserCheck, 
@@ -25,11 +25,11 @@ import {
   Building2,
   Users,
   CheckCircle2,
-  Layers
+  Layers, Power
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { useTheme } from '../../themes/ThemeContext';
-import { FormDrawer, DrawerMode, FileUploadInput, ConfirmDialog, useToast } from '../../UI_Componentes/ui';
+import { FormDrawer, DrawerMode, FileUploadInput, ConfirmDialog, useToast, Switch } from '../../UI_Componentes/ui';
 import { HeroSection } from '../../components/sections/HeroSection';
 import { HeroSliderSection } from '../../components/sections/HeroSliderSection';
 import { ModulePageHeaderCustomizer } from '../../components/admin/ModulePageHeaderCustomizer';
@@ -108,7 +108,7 @@ export const BannersManagementPage: React.FC = () => {
   const [heroContent, setHeroContent] = useState<any>({
     badge: "NAAC 'A+' Grade Accredited",
     heading: 'Royal College of Arts and Science',
-    subheading: 'Knowledge • Character • Society',
+    subheading: 'Knowledge â€¢ Character â€¢ Society',
     description: "Empowering minds, fostering innovation, and shaping ethical leaders for tomorrow's world.",
     ctaText: 'Explore Programs',
     ctaLink: '/courses',
@@ -339,37 +339,86 @@ export const BannersManagementPage: React.FC = () => {
 
   return (
     <div className="space-y-6 font-sans text-slate-900">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Sliders className="w-6 h-6 text-blue-600" />
-            <span>Promotional Slider Banners</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage full-width headline hero slides, call-to-actions, and background photography.
-          </p>
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="p-3.5 bg-blue-50 dark:bg-blue-950/60 rounded-2xl text-blue-600 dark:text-blue-400">
+            <Sliders className="w-8 h-8" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              Hero Slider & Highlights
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Manage full-width headline hero slides, floating campus highlights card, and admissions CTA.
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={fetchBanners}
             disabled={loading}
-            className="p-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-xs font-semibold transition shadow-2xs cursor-pointer"
+            className="p-2.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             title="Refresh"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button
             onClick={handleOpenCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs shadow-xs transition cursor-pointer"
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md hover:shadow-blue-500/25 flex items-center gap-2 transition-all cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-5 h-5" />
             <span>New Slider Banner</span>
           </button>
         </div>
       </div>
 
+      {/* Metric / Summary Stats Bar */}
+      {!loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Hero Banners</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-0.5">{banners.length}</p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <Layers className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/40 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Live on Public Site</p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                  {banners.filter(b => b.isActive !== false).length}
+                </span>
+                {banners.filter(b => b.isActive !== false).length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active Now
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Paused / Inactive</p>
+              <p className="text-2xl font-bold text-slate-600 dark:text-slate-300 mt-0.5">
+                {banners.filter(b => b.isActive === false).length}
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center">
+              <Power className="w-5 h-5" />
+            </div>
+          </div>
+        </div>
+      )}
       {/* Navigation Tabs: Hero & Highlights Card vs Slider Banners */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
         <button
@@ -657,7 +706,7 @@ export const BannersManagementPage: React.FC = () => {
                         className="text-slate-400 hover:text-red-500 p-1"
                         title="Remove pillar"
                       >
-                        ✕
+                        âœ•
                       </button>
                     </div>
                   ))}
@@ -684,7 +733,7 @@ export const BannersManagementPage: React.FC = () => {
                       }`}
                       title="Click to toggle status"
                     >
-                      {heroContent.showRightCard !== false ? '• ACTIVE ON WEBSITE' : '• INACTIVE ON WEBSITE'}
+                      {heroContent.showRightCard !== false ? 'â€¢ ACTIVE ON WEBSITE' : 'â€¢ INACTIVE ON WEBSITE'}
                     </button>
                     <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 font-bold text-[10px] rounded-full">WYSIWYG</span>
                   </div>
@@ -753,7 +802,7 @@ export const BannersManagementPage: React.FC = () => {
                     {heroContent.cardPrimaryButtonText && (
                       <div className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-extrabold text-xs text-slate-950 bg-amber-400 shadow-md">
                         <span>{heroContent.cardPrimaryButtonText}</span>
-                        <span>→</span>
+                        <span>â†’</span>
                       </div>
                     )}
                     {heroContent.cardSecondaryButtonText && (
@@ -866,7 +915,7 @@ export const BannersManagementPage: React.FC = () => {
                     {b.ctaText && (
                       <div className="pt-1">
                         <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
-                          Button: {b.ctaText} → {b.ctaUrl}
+                          Button: {b.ctaText} â†’ {b.ctaUrl}
                         </span>
                       </div>
                     )}
@@ -974,7 +1023,7 @@ export const BannersManagementPage: React.FC = () => {
                 <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between text-xs font-medium">
                   <span className="text-slate-500">CTA Button:</span>
                   <span className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary font-bold">
-                    {selectedBanner.ctaText} → {selectedBanner.ctaUrl || '#'}
+                    {selectedBanner.ctaText} â†’ {selectedBanner.ctaUrl || '#'}
                   </span>
                 </div>
               ) : (
@@ -1035,8 +1084,8 @@ export const BannersManagementPage: React.FC = () => {
               label="BACKGROUND IMAGE"
               value={imageUrl}
               onChange={setImageUrl}
-              placeholder="/assets/templates/... or choose local image file"
-              helpText="Upload a local image file (SVG, PNG, JPG, WebP) or enter an asset path."
+              placeholder="https://... live online image URL or /assets/templates/..."
+              helpText="Paste any live online image URL (https://...) or click 'Upload Local File' to upload from your computer."
             />
 
             {/* Primary & Secondary Action Buttons */}

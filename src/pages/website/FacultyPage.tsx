@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Users, Search, Mail, GraduationCap, Award, Building, Phone, MapPin, X, BookOpen, ExternalLink, AlertCircle } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
-import { useTheme } from '../../themes/ThemeContext';
+import { useTheme, isTemplate5Slanted } from '../../themes/ThemeContext';
 import { useActiveTemplate } from '../../templates/templateRegistry';
 import { useTenant } from '../../tenant/TenantContext';
 
@@ -82,12 +82,13 @@ export const FacultyPage: React.FC = () => {
   });
 
   const Template = useActiveTemplate();
-  const isSlanted =
-    Template.config.code === 'DESIGN_3D_MODERN' ||
-    Template.config.code === 'SALESIAN_SLANTED' ||
-    Template.config.code === 'ARTS_SCIENCE_MODERN' ||
-    Template.config.code === 'TEMPLATE2' ||
-    Template.config.code === 'TEMPLATE_2';
+  const isSlanted = isTemplate5Slanted(Template.config.code);
+
+
+
+
+
+
 
   const headerConfig = siteConfig?.settings?.socialLinks?.pageHeaders?.faculty || siteConfig?.settings?.pageHeaders?.faculty;
   const badgeText = headerConfig?.badge || (isSlanted ? 'Distinguished Scholars & Professors' : 'Faculty Directory');
@@ -129,16 +130,16 @@ export const FacultyPage: React.FC = () => {
                       key={dept}
                       onClick={() => setSelectedDept(dept)}
                       className={`px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-                        isArtsAndScience ? '-skew-x-12 ' : 'rounded-xl '
+                        isSlanted ? '-skew-x-12 ' : 'rounded-xl '
                       } ${
                         selectedDept === dept
-                          ? isArtsAndScience
+                          ? isSlanted
                             ? 'bg-[#134975] text-amber-300 shadow-md'
                             : 'bg-primary text-white shadow-sm'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
-                      <span className={isArtsAndScience ? 'inline-block skew-x-12' : ''}>
+                      <span className={isSlanted ? 'inline-block skew-x-12' : ''}>
                         {dept}
                       </span>
                     </button>
