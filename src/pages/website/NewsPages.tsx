@@ -6,6 +6,7 @@ import { apiClient } from '../../services/apiClient';
 import { useActiveTemplate } from '../../templates/templateRegistry';
 import { TemplateCard } from '../../components/website/TemplateCard';
 import { useTenant } from '../../tenant/TenantContext';
+import { isTemplate5Slanted } from '../../themes/ThemeContext';
 import DOMPurify from 'dompurify';
 
 export const NewsListPage: React.FC = () => {
@@ -32,12 +33,13 @@ export const NewsListPage: React.FC = () => {
     fetchNews();
   }, []);
 
-  const isSlanted =
-    Template.config.code === 'DESIGN_3D_MODERN' ||
-    Template.config.code === 'SALESIAN_SLANTED' ||
-    Template.config.code === 'ARTS_SCIENCE_MODERN' ||
-    Template.config.code === 'TEMPLATE2' ||
-    Template.config.code === 'TEMPLATE_2';
+  const isSlanted = isTemplate5Slanted(Template.config.code);
+
+
+
+
+
+
 
   const headerConfig = siteConfig?.settings?.socialLinks?.pageHeaders?.news || siteConfig?.settings?.pageHeaders?.news;
   const badgeText = headerConfig?.badge || (isSlanted ? 'Campus News & Updates' : Template.config.code === 'MEDICAL_MODERN' ? 'Medical Bulletins & Press' : Template.config.code === 'UNIVERSITY_MODERN' ? 'University Press & Gazette' : 'Campus News & Media');

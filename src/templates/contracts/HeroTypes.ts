@@ -13,6 +13,7 @@ export interface SlideItem {
 export interface HighlightCardItem {
   title: string;
   desc?: string;
+  subtitle?: string;
 }
 
 export interface HeroTemplateProps {

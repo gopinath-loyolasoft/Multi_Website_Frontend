@@ -5,6 +5,19 @@ import { getTemplateModuleStyles, ModuleThemeStyles, TemplateCode } from '../tem
 
 export type { TemplateCode };
 
+export const isTemplate5Slanted = (code?: string | null): boolean => {
+  if (!code) return false;
+  const c = code.trim().toUpperCase();
+  return (
+    c === 'TEMPLATE5' ||
+    c === 'TEMPLATE_5' ||
+    c === 'SALESIAN_SLANTED' ||
+    c === 'SALESIAN' ||
+    c === 'DESIGN_3D_MODERN' ||
+    c === '3D_DESIGN'
+  );
+};
+
 interface ThemeContextType {
   themeConfig?: ThemeConfig;
   templateCode: TemplateCode;
@@ -12,6 +25,7 @@ interface ThemeContextType {
   isEngineering: boolean;
   isMedical: boolean;
   isUniversity: boolean;
+  isTemplate5: boolean;
   styles: ModuleThemeStyles;
 }
 
@@ -23,6 +37,7 @@ const ThemeContext = createContext<ThemeContextType>({
   isEngineering: true,
   isMedical: false,
   isUniversity: false,
+  isTemplate5: false,
   styles: defaultStyles,
 });
 
@@ -65,6 +80,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const isMedical = templateCode === 'MEDICAL_MODERN';
   const isUniversity = templateCode === 'UNIVERSITY_MODERN';
   const isEngineering = templateCode === 'ENGINEERING_MODERN';
+  const isTemplate5 = isTemplate5Slanted(templateCode);
 
   const styles = useMemo(() => getTemplateModuleStyles(templateCode), [templateCode]);
 
@@ -155,7 +171,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [templateCode, themeConfig, isArtsAndScience, isMedical, isUniversity, isEngineering]);
 
   return (
-    <ThemeContext.Provider value={{ themeConfig, templateCode, isArtsAndScience, isEngineering, isMedical, isUniversity, styles }}>
+    <ThemeContext.Provider value={{ themeConfig, templateCode, isArtsAndScience, isEngineering, isMedical, isUniversity, isTemplate5, styles }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -163,7 +179,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 export const useTheme = () => useContext(ThemeContext);
 export const useTemplateTheme = () => {
-  const { styles, templateCode, isArtsAndScience, isEngineering, isMedical, isUniversity } = useTheme();
-  return { styles, templateCode, isArtsAndScience, isEngineering, isMedical, isUniversity };
+  const { styles, templateCode, isArtsAndScience, isEngineering, isMedical, isUniversity, isTemplate5 } = useTheme();
+  return { styles, templateCode, isArtsAndScience, isEngineering, isMedical, isUniversity, isTemplate5 };
 };
 

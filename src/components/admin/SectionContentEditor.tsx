@@ -136,14 +136,31 @@ export const getFieldsForType = (sectionType: string): SectionField[] | null => 
     case 'CARDS':
       return [
         {
+          key: 'cardVariant',
+          label: 'Card Visual Design Pattern',
+          type: 'select',
+          options: [
+            { label: 'Auto (Follow Active College Template)', value: 'auto' },
+            { label: 'Slanted Parallelogram (3D Angular & Dot Matrix Grid)', value: 'slanted' },
+            { label: 'Frosted Glassmorphism (Specular Glow)', value: 'glass' },
+            { label: 'Heritage Academic (Framed Serif & Gold)', value: 'heritage' },
+            { label: 'Clean Engineering Modern (Sharp Flat Minimal)', value: 'modern' },
+          ],
+          help: 'Pick how these cards look, or select Auto to dynamically match each college tenant template.'
+        },
+        { key: 'columns', label: 'Grid Columns (2, 3, or 4)', type: 'number', placeholder: '3' },
+        {
           key: 'items',
           label: 'Feature Cards Grid',
           type: 'object-list',
           itemLabel: 'Card',
           fields: [
-            { key: 'title', label: 'Card Title', type: 'text', placeholder: 'e.g. Global Exchange Programs' },
+            { key: 'title', label: 'Card Title *', type: 'text', placeholder: 'e.g. Global Exchange Programs' },
             { key: 'desc', label: 'Card Description', type: 'textarea', placeholder: 'Explain this perk, feature, or milestone in 1-2 sentences...' },
-            { key: 'icon', label: 'Icon Name', type: 'text', placeholder: 'e.g. Globe, Award, Sparkles, BookOpen, Users' },
+            { key: 'icon', label: 'Card Icon Name', type: 'text', placeholder: 'e.g. Globe, Award, Sparkles, BookOpen, Users' },
+            { key: 'badge', label: 'Badge Tag (Optional)', type: 'text', placeholder: 'e.g. Featured / Highlight' },
+            { key: 'imageUrl', label: 'Card Image / Banner (Optional)', type: 'image' },
+            { key: 'linkUrl', label: 'Target Link URL (Optional)', type: 'url', placeholder: 'e.g. /events or /about' },
           ],
         },
       ];
@@ -166,6 +183,20 @@ export const getFieldsForType = (sectionType: string): SectionField[] | null => 
       ];
     case 'ICON_CARDS':
       return [
+        {
+          key: 'cardVariant',
+          label: 'Card Visual Design Pattern',
+          type: 'select',
+          options: [
+            { label: 'Auto (Follow Active College Template)', value: 'auto' },
+            { label: 'Slanted Parallelogram (3D Angular & Dot Matrix Grid)', value: 'slanted' },
+            { label: 'Frosted Glassmorphism (Specular Glow)', value: 'glass' },
+            { label: 'Heritage Academic (Framed Serif & Gold)', value: 'heritage' },
+            { label: 'Clean Engineering Modern (Sharp Flat Minimal)', value: 'modern' },
+          ],
+          help: 'Pick how these icon cards look, or select Auto to dynamically match each college tenant template.'
+        },
+        { key: 'columns', label: 'Grid Columns (3 or 4)', type: 'number', placeholder: '4' },
         {
           key: 'items',
           label: 'Icon Feature Highlights',
