@@ -350,9 +350,9 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
       case 'DOCUMENT_PDF': {
         return (
           <div
-            className={`p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${shadowClass} flex items-start justify-between gap-4 transition hover:border-blue-300 dark:hover:border-blue-700`}
+            className={`w-full @container p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${shadowClass} flex flex-col @[420px]:flex-row @[420px]:items-center justify-between gap-3.5 transition hover:border-blue-300 dark:hover:border-blue-700`}
           >
-            <div className="flex items-start gap-3.5 min-w-0 flex-1">
+            <div className="flex items-start gap-3.5 w-full min-w-0 @[420px]:w-auto @[420px]:flex-1">
               <div className="w-11 h-11 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex flex-col items-center justify-center font-black text-xs shrink-0 shadow-xs">
                 <FileText className="w-5 h-5 mb-0.5" />
                 <span className="text-[8px] leading-none uppercase">{content.fileType || 'PDF'}</span>
@@ -375,7 +375,7 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
                     color: styles.color || undefined,
                     fontFamily: styles.fontFamily && styles.fontFamily !== 'inherit' ? styles.fontFamily : undefined,
                   }}
-                  className="text-sm sm:text-base font-bold leading-snug outline-none focus:ring-2 focus:ring-blue-500/50 rounded px-1 cursor-text"
+                  className="text-sm @[420px]:text-base font-bold leading-snug outline-none focus:ring-2 focus:ring-blue-500/50 rounded px-1 cursor-text"
                 >
                   {content.title || 'Official Document Title.pdf'}
                 </h4>
@@ -402,7 +402,7 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => !previewMode && e.preventDefault()}
-              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/20 shrink-0 transition"
+              className="w-full @[420px]:w-auto justify-center px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-blue-600/20 shrink-0 transition"
             >
               <span
                 contentEditable={!previewMode}
@@ -859,7 +859,7 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
             </div>
 
             {/* 4 Metric Ticker Cards */}
-            <div className="grid grid-cols-4 gap-3 sm:gap-4 max-w-lg mx-auto">
+            <div className="grid grid-cols-2 @sm:grid-cols-4 gap-3 @sm:gap-4 max-w-lg mx-auto">
               {[
                 { val: String(days).padStart(2, '0'), label: content.daysLabel || 'Days' },
                 { val: String(hours).padStart(2, '0'), label: content.hoursLabel || 'Hours' },
@@ -1268,7 +1268,7 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
 
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-6">
               {members.map((m: any, idx: number) => (
                 <div
                   key={m.id || idx}
@@ -1508,7 +1508,7 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
 
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 @sm:grid-cols-3 @lg:grid-cols-6 gap-4">
               {partners.map((p: any, idx: number) => (
                 <div
                   key={p.id || idx}
@@ -1610,7 +1610,7 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
 
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-6">
               {courses.map((c: any, idx: number) => (
                 <div
                   key={c.id || idx}
@@ -1838,9 +1838,9 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
         const cols = block.columns || [];
         const gridClass =
           block.type === 'CONTAINER_2_COL'
-            ? 'grid grid-cols-1 md:grid-cols-2 gap-6'
+            ? 'grid grid-cols-1 @md:grid-cols-2 gap-6'
             : block.type === 'CONTAINER_3_COL'
-            ? 'grid grid-cols-1 md:grid-cols-3 gap-6'
+            ? 'grid grid-cols-1 @md:grid-cols-2 @xl:grid-cols-3 gap-6'
             : 'w-full';
 
         return (
@@ -1874,7 +1874,7 @@ export const CanvasBlockRenderer: React.FC<CanvasBlockRendererProps> = ({
                     }
                   }
                 }}
-                className={`min-h-[40px] rounded-2xl transition-all ${
+                className={`min-w-0 w-full min-h-[40px] rounded-2xl transition-all ${
                   previewMode || col.blocks.length > 0
                     ? 'p-0 space-y-3'
                     : 'border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 p-4 space-y-3 hover:border-blue-400'

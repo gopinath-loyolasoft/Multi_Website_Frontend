@@ -83,7 +83,7 @@ export const CanvasDropArea: React.FC<CanvasDropAreaProps> = ({
     <div className="flex-1 h-full overflow-y-auto bg-slate-100 dark:bg-slate-950 p-6 flex flex-col items-center">
       {/* Device Canvas Frame */}
       <div
-        className={`${deviceWidthClass} relative transition-all duration-300 rounded-2xl bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800 p-6 md:p-8 space-y-4`}
+        className={`${deviceWidthClass} @container overflow-x-hidden relative transition-all duration-300 rounded-2xl bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800 p-4 @sm:p-6 @md:p-8 space-y-4`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}

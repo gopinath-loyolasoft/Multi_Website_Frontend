@@ -314,7 +314,7 @@ export const SectionRenderer: React.FC<SectionRendererProps> = ({ section }) => 
       data-section-type={section.sectionType}
       data-columns={settings.columns || 3}
       data-card-variant={settings.cardVariant || 'standard'}
-      className={`w-full scroll-mt-24 transition-colors duration-200 ${bgClass} ${spacingClass} ${settings.customCssClass || ''}`}
+      className={`@container w-full scroll-mt-24 transition-colors duration-200 ${bgClass} ${spacingClass} ${settings.customCssClass || ''}`}
       style={{ scrollMarginTop: '85px' }}
     >
       <div className={`${widthClass} ${alignClass}`}>
