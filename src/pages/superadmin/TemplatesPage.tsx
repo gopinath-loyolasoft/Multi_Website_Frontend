@@ -1,28 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  LayoutTemplate, 
-  RefreshCw, 
-  Plus, 
-  Building2, 
-  Palette, 
-  Sliders, 
-  CheckCircle2, 
-  X, 
-  Pencil, 
-  Trash2, 
-  BookOpen, 
-  Menu as MenuIcon,
+import {
+  LayoutTemplate,
+  RefreshCw,
+  Building2,
+  Palette,
+  Sliders,
+  X,
   Search,
   Check,
   AlertCircle,
-  Wand2,
   Sparkles,
-  ArrowRight,
-  Eye
+  Eye,
+  Monitor,
+  Tablet,
+  Smartphone,
+  ExternalLink,
+  ShieldCheck
 } from 'lucide-react';
-import { TemplateItem, Theme, Tenant, CreateTemplatePayload, UpdateTemplatePayload } from '../../types';
+import { TemplateItem, Theme } from '../../types';
 import { apiClient } from '../../services/apiClient';
-import { FormDrawer, Drawer, ConfirmDialog, Input, Select, Switch } from '../../UI_Componentes/ui';
+import { Drawer } from '../../UI_Componentes/ui';
 
 // Helper: Normalize category strings for matching & database storage
 const normalizeCategoryKey = (cat?: string): string => {
@@ -282,35 +279,6 @@ const ARCHETYPE_METADATA: Record<string, {
   }
 };
 
-// Fixed system template codes that cannot be deleted
-const SYSTEM_TEMPLATE_CODES = [
-  'ENGINEERING_MODERN',
-  'ARTS_SCIENCE_MODERN',
-  'ARTS_SCIENCE_CLASSIC',
-  'MEDICAL_MODERN',
-  'UNIVERSITY_MODERN',
-  'DESIGN_3D_MODERN',
-  'SALESIAN_SLANTED',
-  'DESIGN_3D_GLASS',
-  'DESIGN_3D_ISOMETRIC',
-  'DESIGN_3D_KINETIC',
-  'DESIGN_3D_NEUMORPHIC',
-  'TEMPLATE1',
-  'TEMPLATE2',
-  'TEMPLATE3',
-  'TEMPLATE4',
-  'TEMPLATE5',
-  'TEMPLATE6',
-  'TEMPLATE7',
-  'TEMPLATE8',
-  'TEMPLATE9'
-];
-
-const isSystemTemplate = (tmpl: TemplateItem): boolean => {
-  if (tmpl.isSystem) return true;
-  return SYSTEM_TEMPLATE_CODES.includes((tmpl.code || '').toUpperCase());
-};
-
 // ─── Complete 9-Template Design Archetypes Seed List ────────────────
 const SYSTEM_TEMPLATES_SEED_LIST: TemplateItem[] = [
   {
@@ -419,6 +387,7 @@ const SYSTEM_TEMPLATES_SEED_LIST: TemplateItem[] = [
     isSystem: true,
     isActive: true
   },
+  /* Temporarily hidden from SuperAdmin UI (kept for future use)
   {
     id: '66666666-6666-6666-6666-666666666666',
     code: 'DESIGN_3D_GLASS',
@@ -483,6 +452,7 @@ const SYSTEM_TEMPLATES_SEED_LIST: TemplateItem[] = [
     isSystem: true,
     isActive: true
   }
+  */
 ];
 
 // ─── Complete 9-Theme Color Palettes Seed List (1-to-1 with 9 Templates) ──
@@ -627,59 +597,26 @@ export const SYSTEM_THEMES_SEED_LIST: Theme[] = [
 export const TemplatesPage: React.FC = () => {
   const [templates, setTemplates] = useState<TemplateItem[]>([]);
   const [themes, setThemes] = useState<Theme[]>([]);
-  const [colleges, setColleges] = useState<Tenant[]>([]);
   const [features, setFeatures] = useState<{ code: string; name: string; category?: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
 
-  // Preview Showcase Modal State
+  // Preview Showcase Modal State (view-only)
   const [showcaseModalOpen, setShowcaseModalOpen] = useState(false);
   const [showcaseTmpl, setShowcaseTmpl] = useState<TemplateItem | null>(null);
 
-  // Create / Edit Drawer
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
-  const [editingId, setEditingId] = useState<string | number | null>(null);
-  const [formData, setFormData] = useState({
-    code: '',
-    name: '',
-    category: 'Engineering & Technology',
-    description: '',
-    defaultThemeId: '',
-    supportedThemes: [] as string[],
-    recommendedFeatures: [] as string[],
-    isActive: true
-  });
-  const [formSaving, setFormSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-
-  // Assign Modal
-  const [assignModalOpen, setAssignModalOpen] = useState(false);
-  const [assigningTemplate, setAssigningTemplate] = useState<TemplateItem | null>(null);
-  const [selectedCollegeId, setSelectedCollegeId] = useState<string>('');
-  const [seedData, setSeedData] = useState(true);
-  const [assigning, setAssigning] = useState(false);
-
-  // Delete Dialog
-  const [deleteTarget, setDeleteTarget] = useState<TemplateItem | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
-  const showNotification = (msg: string) => {
-    setSuccessMsg(msg);
-    setTimeout(() => setSuccessMsg(null), 3500);
-  };
+  // Live Website Preview Modal State (view-only)
+  const [livePreviewTmpl, setLivePreviewTmpl] = useState<TemplateItem | null>(null);
+  const [previewDevice, setPreviewDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
 
   const fetchData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [tmplRes, themeRes, colRes, featRes] = await Promise.all([
+      const [tmplRes, featRes] = await Promise.all([
         apiClient.get('/superadmin/templates'),
-        apiClient.get('/superadmin/themes'),
-        apiClient.get('/superadmin/colleges'),
         apiClient.get('/superadmin/features')
       ]);
 
@@ -743,39 +680,8 @@ export const TemplatesPage: React.FC = () => {
       const mergedTemplates = Array.from(templateMap.values());
       setTemplates(mergedTemplates);
 
-      // Merge Themes to guarantee all 9 dedicated palettes exist
-      const rawThemes: Theme[] = themeRes.data.success ? (themeRes.data.data || []) : [];
-      const themeMap = new Map<string, Theme>();
-
-      SYSTEM_THEMES_SEED_LIST.forEach(seed => {
-        themeMap.set(seed.code, { ...seed });
-      });
-
-      rawThemes.forEach(dbTheme => {
-        const code = dbTheme.code?.toUpperCase();
-        if (code && themeMap.has(code)) {
-          const current = themeMap.get(code)!;
-          themeMap.set(code, {
-            ...current,
-            id: dbTheme.id || current.id,
-            isActive: dbTheme.isActive ?? current.isActive,
-            configuration: dbTheme.configuration || current.configuration
-          });
-        } else if (code) {
-          themeMap.set(code, dbTheme);
-        }
-      });
-
-      const mergedThemes = Array.from(themeMap.values());
-      setThemes(mergedThemes);
-
-      if (colRes.data.success) {
-        const cols = colRes.data.data || [];
-        setColleges(cols);
-        if (cols.length > 0 && !selectedCollegeId) {
-          setSelectedCollegeId(String(cols[0].id));
-        }
-      }
+      // Use the built-in palette seed list (no separate Themes module)
+      setThemes(SYSTEM_THEMES_SEED_LIST);
 
       if (featRes.data.success) {
         setFeatures(featRes.data.data || []);
@@ -794,158 +700,7 @@ export const TemplatesPage: React.FC = () => {
     fetchData();
   }, []);
 
-  const openCreateDrawer = () => {
-    setFormMode('create');
-    setEditingId(null);
-    setFormError(null);
-    setFormData({
-      code: '',
-      name: '',
-      category: 'Engineering & Technology',
-      description: '',
-      defaultThemeId: themes[0]?.id ? String(themes[0].id) : '',
-      supportedThemes: themes.map(t => t.code),
-      recommendedFeatures: [
-        'PAGES', 'SECTIONS', 'MENUS', 'THEMES', 'BANNERS', 'MARQUEE', 'STATS', 'NEWS', 'EVENTS', 'NOTICES',
-        'DEPARTMENTS', 'COURSES', 'FACULTY', 'GALLERY', 'MEDIA', 'PLACEMENTS', 'COMPLIANCE', 'TRANSPORT',
-        'HOSTELS', 'LIBRARY', 'ALUMNI', 'ADMISSIONS', 'CONTACT'
-      ],
-      isActive: true
-    });
-    setIsFormOpen(true);
-  };
-
-  const openEditDrawer = (tmpl: TemplateItem) => {
-    setFormMode('edit');
-    setEditingId(tmpl.id);
-    setFormError(null);
-    setFormData({
-      code: tmpl.code,
-      name: tmpl.name,
-      category: formatCategoryName(tmpl.category),
-      description: tmpl.description || '',
-      defaultThemeId: tmpl.defaultThemeId ? String(tmpl.defaultThemeId) : '',
-      supportedThemes: tmpl.supportedThemes || [],
-      recommendedFeatures: tmpl.recommendedFeatures || [],
-      isActive: tmpl.isActive
-    });
-    setIsFormOpen(true);
-  };
-
-  const handleSaveTemplate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name.trim()) {
-      setFormError('Template name is required');
-      return;
-    }
-    if (formMode === 'create' && !formData.code.trim()) {
-      setFormError('Template code is required');
-      return;
-    }
-
-    try {
-      setFormSaving(true);
-      setFormError(null);
-
-      if (formMode === 'create') {
-        const payload: CreateTemplatePayload = {
-          code: formData.code.trim().toUpperCase(),
-          name: formData.name.trim(),
-          category: formData.category.trim(),
-          description: formData.description.trim(),
-          defaultThemeId: formData.defaultThemeId ? formData.defaultThemeId : undefined,
-          supportedThemes: formData.supportedThemes,
-          recommendedFeatures: formData.recommendedFeatures,
-          isActive: formData.isActive
-        };
-
-        const res = await apiClient.post('/superadmin/templates', payload);
-        if (res.data.success) {
-          setIsFormOpen(false);
-          showNotification(`Template "${payload.name}" created successfully!`);
-          await fetchData();
-        } else {
-          setFormError(res.data.message || 'Failed to create template');
-        }
-      } else {
-        const payload: UpdateTemplatePayload = {
-          name: formData.name.trim(),
-          category: formData.category.trim(),
-          description: formData.description.trim(),
-          defaultThemeId: formData.defaultThemeId ? formData.defaultThemeId : undefined,
-          supportedThemes: formData.supportedThemes,
-          recommendedFeatures: formData.recommendedFeatures,
-          isActive: formData.isActive
-        };
-
-        const res = await apiClient.put(`/superadmin/templates/${editingId}`, payload);
-        if (res.data.success) {
-          setIsFormOpen(false);
-          showNotification(`Template "${payload.name}" updated successfully!`);
-          await fetchData();
-        } else {
-          setFormError(res.data.message || 'Failed to update template');
-        }
-      }
-    } catch (err: any) {
-      setFormError(err.response?.data?.message || err.message || 'Failed to save template');
-    } finally {
-      setFormSaving(false);
-    }
-  };
-
-  const handleDeleteTemplate = async () => {
-    if (!deleteTarget) return;
-    try {
-      setDeleting(true);
-      const res = await apiClient.delete(`/superadmin/templates/${deleteTarget.id}`);
-      if (res.data.success) {
-        showNotification(`Template "${deleteTarget.name}" deleted.`);
-        setDeleteTarget(null);
-        await fetchData();
-      } else {
-        setError(res.data.message || 'Failed to delete template');
-      }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to delete template');
-      setDeleteTarget(null);
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  // Fixed Assign Template API call aligned with backend endpoint: POST /superadmin/templates/assign?tenantId={id}
-  const handleAssignTemplate = async () => {
-    if (!assigningTemplate || !selectedCollegeId) return;
-    try {
-      setAssigning(true);
-      const res = await apiClient.post(`/superadmin/templates/assign?tenantId=${selectedCollegeId}`, {
-        templateCode: assigningTemplate.code,
-        seedStarterData: seedData
-      });
-      if (res.data.success) {
-        showNotification(`Template "${assigningTemplate.name}" assigned successfully! ${seedData ? 'Starter blueprints seeded into college database.' : ''}`);
-        setAssignModalOpen(false);
-        await fetchData();
-      } else {
-        setError(res.data.message || 'Failed to assign template');
-      }
-    } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Failed to assign template');
-    } finally {
-      setAssigning(false);
-    }
-  };
-
-  const toggleFormFeature = (fCode: string) => {
-    setFormData(prev => ({
-      ...prev,
-      recommendedFeatures: prev.recommendedFeatures.includes(fCode)
-        ? prev.recommendedFeatures.filter(c => c !== fCode)
-        : [...prev.recommendedFeatures, fCode]
-    }));
-  };
-
+  // View-only module: template create, edit, delete, and assign actions are intentionally disabled.
   const categories = [
     'ALL',
     'Engineering & Technology',
@@ -953,10 +708,11 @@ export const TemplatesPage: React.FC = () => {
     'Medical & Healthcare',
     'University & Multi-Faculty',
     '3D Slanted Design',
-    '3D Glassmorphism',
-    '3D Isometric',
-    '3D Kinetic Flip',
-    '3D Neumorphic'
+    // Temporarily hidden from SuperAdmin UI (kept for future use)
+    // '3D Glassmorphism',
+    // '3D Isometric',
+    // '3D Kinetic Flip',
+    // '3D Neumorphic'
   ];
 
   // Fixed Category Filter Matching logic comparing normalized values
@@ -984,29 +740,27 @@ export const TemplatesPage: React.FC = () => {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 mb-2 border border-blue-100 dark:border-blue-900/50">
             <LayoutTemplate className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>Platform Design System</span>
+            <span className="inline-flex items-center gap-1 pl-2 ml-1 border-l border-blue-200 dark:border-blue-900/70 text-emerald-700 dark:text-emerald-300">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>View Only</span>
+            </span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
             College Website Templates & Blueprints
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Manage industry-specific website templates connected with default theme styles, recommended feature modules, and starter blueprints.
+            Browse industry-specific website templates with their default themes, recommended feature modules, and starter blueprints. Use preview mode to explore each template.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={fetchData}
-            className="p-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-semibold transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold transition cursor-pointer"
             title="Refresh templates"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-          <button
-            onClick={openCreateDrawer}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Template</span>
+            <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
       </div>
@@ -1048,25 +802,13 @@ export const TemplatesPage: React.FC = () => {
           <div className="flex items-baseline justify-between mt-2">
             <span className="text-3xl font-black text-slate-900 dark:text-slate-100">{features.length || 18}</span>
             <span className="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-900/50">
-              Selectable
+              Cataloged
             </span>
           </div>
         </div>
       </div>
 
       {/* Notifications */}
-      {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>{successMsg}</span>
-          </div>
-          <button onClick={() => setSuccessMsg(null)} className="text-emerald-600 dark:text-emerald-400 hover:opacity-80">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
       {error && (
         <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs font-medium flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-2">
@@ -1249,50 +991,31 @@ export const TemplatesPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Bottom Action Bar */}
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2">
+                {/* Bottom Action Bar (view-only preview actions) */}
+                <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button
                       onClick={() => {
                         setShowcaseTmpl(tmpl);
                         setShowcaseModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900 border border-blue-200 dark:border-blue-900/50 transition cursor-pointer"
+                      className="group inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900 border border-blue-200 dark:border-blue-900/50 transition shadow-2xs cursor-pointer"
                       title="Preview archetype details and feature package"
                     >
-                      <Eye className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                      <Eye className="w-4 h-4 text-blue-600 dark:text-blue-400 transition-transform group-hover:scale-110" />
                       <span>Preview Archetype</span>
                     </button>
                     <button
                       onClick={() => {
-                        setAssigningTemplate(tmpl);
-                        setAssignModalOpen(true);
+                        setLivePreviewTmpl(tmpl);
+                        setPreviewDevice('desktop');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
-                      title="Assign this template to an active college tenant"
+                      className="group inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-600 dark:border-emerald-500 transition shadow-sm cursor-pointer"
+                      title="Open the live website preview with demo data"
                     >
-                      <Building2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                      <span>Assign</span>
+                      <Monitor className="w-4 h-4 transition-transform group-hover:scale-110" />
+                      <span>Live Preview</span>
                     </button>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => openEditDrawer(tmpl)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/60 transition cursor-pointer"
-                      title="Edit template configuration"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    {!isSystemTemplate(tmpl) && (
-                      <button
-                        onClick={() => setDeleteTarget(tmpl)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 transition cursor-pointer"
-                        title="Delete template"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
                   </div>
                 </div>
               </div>
@@ -1302,175 +1025,7 @@ export const TemplatesPage: React.FC = () => {
       )}
 
 
-      {/* Create / Edit Template Drawer */}
-      <FormDrawer
-        isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
-        title={formMode === 'create' ? 'Create Website Template' : 'Edit Website Template'}
-        subtitle={formMode === 'create' ? 'Define a new industry layout template with default theme and features' : `Updating ${formData.code}`}
-        icon={<LayoutTemplate className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
-        mode={formMode}
-        loading={formSaving}
-        onSubmit={handleSaveTemplate}
-        size="lg"
-      >
-        <div className="space-y-4">
-          {formError && (
-            <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs font-medium flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {formMode === 'create' && (
-            <Input
-              label="Template Code"
-              required
-              value={formData.code}
-              onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-              placeholder="e.g. POLYTECHNIC_MODERN"
-              helperText="Unique uppercase identifier for this template."
-            />
-          )}
-
-          <Input
-            label="Template Name"
-            required
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="e.g. Polytechnic & Diploma Modern"
-          />
-
-          <Select
-            label="Category"
-            value={formData.category}
-            onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            options={[
-              { value: 'Engineering & Technology', label: 'Engineering & Technology' },
-              { value: 'Arts & Science', label: 'Arts & Science' },
-              { value: 'Medical & Healthcare', label: 'Medical & Healthcare' },
-              { value: 'University', label: 'University' },
-              { value: 'General Higher Education', label: 'General Higher Education' },
-            ]}
-          />
-
-          <Input
-            label="Description"
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Describe the target audience, aesthetic tone, and key focus of this template."
-          />
-
-          <Select
-            label="Connected Default Theme"
-            value={formData.defaultThemeId}
-            onChange={(e) => setFormData({ ...formData, defaultThemeId: e.target.value })}
-            options={themes.map(t => ({
-              value: String(t.id),
-              label: `${t.name} (${t.code})`
-            }))}
-            helperText="When this template is selected during college onboarding, this theme is automatically assigned."
-          />
-
-          {/* Recommended Features Selection Grid */}
-          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-              Recommended Feature Modules ({formData.recommendedFeatures.length} selected)
-            </span>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Check all modules that should be enabled by default when this template is picked:
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-900/50">
-              {features.map((f) => {
-                const isChecked = formData.recommendedFeatures.includes(f.code);
-                return (
-                  <button
-                    type="button"
-                    key={f.code}
-                    onClick={() => toggleFormFeature(f.code)}
-                    className={`p-2 rounded-lg text-left text-xs font-medium border transition cursor-pointer flex items-center justify-between ${
-                      isChecked
-                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-800 text-blue-800 dark:text-blue-200 font-bold'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    <span className="truncate">{formatFeatureName(f.code)}</span>
-                    {isChecked && <Check className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-            <Switch
-              label="Template Active"
-              description="Inactive templates are hidden from the college creation wizard."
-              checked={formData.isActive}
-              onChange={(val) => setFormData({ ...formData, isActive: val })}
-            />
-          </div>
-        </div>
-      </FormDrawer>
-
-      {/* Assign Template Drawer */}
-      <FormDrawer
-        isOpen={assignModalOpen}
-        onClose={() => setAssignModalOpen(false)}
-        title="Assign Template to College"
-        subtitle={assigningTemplate ? `Assign ${assigningTemplate.name} (${assigningTemplate.code}) to a college tenant.` : undefined}
-        icon={<Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
-        mode="create"
-        loading={assigning}
-        submitText={assigning ? 'Assigning...' : 'Confirm Assignment'}
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleAssignTemplate();
-        }}
-        size="md"
-      >
-        {assigningTemplate && (
-          <div className="space-y-4">
-            <Select
-              label="Target College Tenant"
-              value={selectedCollegeId}
-              onChange={(e) => setSelectedCollegeId(e.target.value)}
-              options={colleges.map(c => ({
-                value: String(c.id),
-                label: `${c.name} (${c.tenantCode})`
-              }))}
-            />
-
-            <div className="p-3.5 rounded-2xl bg-blue-50/80 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900/50 space-y-1 text-xs">
-              <span className="font-bold text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
-                <Palette className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                Connected Theme Assignment
-              </span>
-              <p className="text-blue-700 dark:text-blue-300 text-[11px] leading-relaxed">
-                Target college will automatically be configured with <strong>{assigningTemplate.defaultThemeName || 'Default Theme'}</strong>.
-              </p>
-            </div>
-
-            <Switch
-              label="Seed Starter Blueprint Data"
-              description="Populate default pages, navigation menus and sections into this college's database."
-              checked={seedData}
-              onChange={setSeedData}
-            />
-          </div>
-        )}
-      </FormDrawer>
-
-      {/* Delete Confirmation Dialog */}
-      <ConfirmDialog
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDeleteTemplate}
-        title="Delete Template?"
-        message={`Are you sure you want to delete "${deleteTarget?.name}" (${deleteTarget?.code})? Colleges currently using this template will continue using their seeded data, but this template will no longer be available.`}
-        confirmText={deleting ? 'Deleting...' : 'Delete Template'}
-        variant="danger"
-      />
+      {/* View-only module: Create/Edit Template, Assign Template, and Delete Template UI are disabled. */}
 
       {/* Archetype Preview Showcase Drawer */}
       <Drawer
@@ -1660,54 +1215,153 @@ export const TemplatesPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Action Drawer Footer Bar */}
-              <div className="pt-2 flex items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800">
+              {/* Action Drawer Footer Bar (view-only preview actions) */}
+              <div className="pt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => {
                     setShowcaseModalOpen(false);
                     setShowcaseTmpl(null);
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
                 >
                   Close Preview
                 </button>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const t = showcaseTmpl;
-                      setShowcaseModalOpen(false);
-                      setShowcaseTmpl(null);
-                      openEditDrawer(t);
-                    }}
-                    className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer flex items-center gap-1.5"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    <span>Edit Blueprint</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const t = showcaseTmpl;
-                      setShowcaseModalOpen(false);
-                      setShowcaseTmpl(null);
-                      setAssigningTemplate(t);
-                      setAssignModalOpen(true);
-                    }}
-                    className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm cursor-pointer flex items-center gap-2"
-                  >
-                    <Building2 className="w-3.5 h-3.5" />
-                    <span>Assign Template to College</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const t = showcaseTmpl;
+                    setShowcaseModalOpen(false);
+                    setShowcaseTmpl(null);
+                    setLivePreviewTmpl(t);
+                    setPreviewDevice('desktop');
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm cursor-pointer"
+                >
+                  <Monitor className="w-4 h-4" />
+                  <span>Open Live Preview</span>
+                </button>
               </div>
             </div>
           );
         })()}
       </Drawer>
+
+      {/* Live Website Preview Modal */}
+      {livePreviewTmpl && (() => {
+        const previewUrl = `/superadmin/templates/preview/${encodeURIComponent(livePreviewTmpl.code)}`;
+        const frameWidthClass =
+          previewDevice === 'mobile'
+            ? 'w-[390px]'
+            : previewDevice === 'tablet'
+            ? 'w-[820px]'
+            : 'w-full';
+
+        return (
+          <div
+            className="fixed inset-0 z-[120] flex flex-col bg-slate-950/80 backdrop-blur-sm p-3 sm:p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Live preview of ${livePreviewTmpl.name}`}
+          >
+            {/* Modal Toolbar */}
+            <div className="flex items-center justify-between gap-3 flex-wrap pb-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
+                  Live Preview
+                </span>
+                <span className="text-sm font-bold text-white truncate">
+                  {livePreviewTmpl.name}
+                </span>
+                <span className="hidden sm:inline px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+                  Demo Data
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Device Switcher */}
+                <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDevice('desktop')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      previewDevice === 'desktop'
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                    title="Desktop view"
+                  >
+                    <Monitor className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Desktop</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDevice('tablet')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      previewDevice === 'tablet'
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                    title="Tablet view"
+                  >
+                    <Tablet className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Tablet</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDevice('mobile')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      previewDevice === 'mobile'
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                    title="Mobile view"
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Mobile</span>
+                  </button>
+                </div>
+
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                  title="Open the live preview in a new tab"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Open in New Tab</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setLivePreviewTmpl(null)}
+                  className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+                  title="Close preview"
+                  aria-label="Close live preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Preview Frame */}
+            <div className="flex-1 min-h-0 flex items-start justify-center overflow-hidden">
+              <div
+                className={`${frameWidthClass} max-w-full h-full bg-white rounded-2xl overflow-hidden shadow-2xl border border-slate-700 transition-all duration-300`}
+              >
+                <iframe
+                  key={livePreviewTmpl.code}
+                  src={previewUrl}
+                  title={`Live website preview of ${livePreviewTmpl.name}`}
+                  className="w-full h-full block border-0 bg-white"
+                />
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

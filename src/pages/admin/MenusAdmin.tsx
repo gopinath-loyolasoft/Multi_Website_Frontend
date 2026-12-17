@@ -35,6 +35,7 @@ import { useTenant } from '../../tenant/TenantContext';
 import { FormDrawer, ConfirmDialog, useToast } from '../../UI_Componentes/ui';
 import { copyToClipboard } from '../../utils/helpers';
 import { MegaMenuDrawer } from '../../templates/common/MegaMenuDrawer';
+import { customPageEditorApi, CustomPageSummary } from '../../custom-page-editor';
 
 interface MenuRecord {
   id: string;
@@ -51,11 +52,12 @@ export const MenusAdminPage: React.FC = () => {
   const [selectedMenuId, setSelectedMenuId] = useState<string>('');
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [customPages, setCustomPages] = useState<{ id: string | number; title: string; slug: string; isPublished: boolean }[]>([]);
+  const [editorPages, setEditorPages] = useState<CustomPageSummary[]>([]);
   const [departments, setDepartments] = useState<{ id: string; name: string; code: string }[]>([]);
   const [newsList, setNewsList] = useState<{ id: string; title: string; slug: string }[]>([]);
   const [noticesList, setNoticesList] = useState<{ id: string; title: string; slug: string }[]>([]);
   const [galleryList, setGalleryList] = useState<{ id: string; title: string; slug: string }[]>([]);
-  const [pickerCategory, setPickerCategory] = useState<'ALL' | 'CORE' | 'ANCHORS' | 'PAGES' | 'DEPARTMENTS' | 'NEWS' | 'NOTICES' | 'GALLERY'>('ALL');
+  const [pickerCategory, setPickerCategory] = useState<'ALL' | 'CORE' | 'ANCHORS' | 'PAGES' | 'CUSTOM_PAGES' | 'DEPARTMENTS' | 'NEWS' | 'NOTICES' | 'GALLERY'>('ALL');
   const [pickerSearch, setPickerSearch] = useState('');
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
@@ -160,10 +162,20 @@ export const MenusAdminPage: React.FC = () => {
     }
   };
 
+  const fetchCustomEditorPages = async () => {
+    try {
+      const res = await customPageEditorApi.getPages({ page: 1, pageSize: 100 });
+      setEditorPages(res?.items || []);
+    } catch (e) {
+      console.error('Error fetching custom page editor pages', e);
+    }
+  };
+
   const fetchDirectoryData = async () => {
     try {
-      const [pagesRes, deptRes, newsRes, notRes, galRes] = await Promise.allSettled([
+      const [pagesRes, editorPagesRes, deptRes, newsRes, notRes, galRes] = await Promise.allSettled([
         apiClient.get('/admin/pages'),
+        customPageEditorApi.getPages({ page: 1, pageSize: 100 }),
         apiClient.get('/admin/departments'),
         apiClient.get('/admin/news'),
         apiClient.get('/admin/notices'),
@@ -173,6 +185,9 @@ export const MenusAdminPage: React.FC = () => {
       if (pagesRes.status === 'fulfilled') {
         const data = pagesRes.value.data?.data;
         setCustomPages(Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : []);
+      }
+      if (editorPagesRes.status === 'fulfilled') {
+        setEditorPages(editorPagesRes.value?.items || []);
       }
       if (deptRes.status === 'fulfilled') {
         const data = deptRes.value.data?.data;
@@ -261,6 +276,7 @@ export const MenusAdminPage: React.FC = () => {
     setOpenInNewTab(false);
     setIcon('FileText');
     setShowItemModal(true);
+    void fetchCustomEditorPages();
   };
 
   const handleOpenEditModal = (item: MenuItem) => {
@@ -272,6 +288,7 @@ export const MenusAdminPage: React.FC = () => {
     setOpenInNewTab(item.openInNewTab || false);
     setIcon(item.icon || 'FileText');
     setShowItemModal(true);
+    void fetchCustomEditorPages();
   };
 
   const handleSaveItem = async (e: React.FormEvent) => {
@@ -389,6 +406,17 @@ export const MenusAdminPage: React.FC = () => {
       color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
       icon: FileText
     })),
+    ...editorPages.map((p) => ({
+      category: 'CUSTOM_PAGES' as const,
+      label: p.title,
+      url: `/${p.slug}`,
+      badge: p.status === 'PUBLISHED' ? 'Custom Page' : `Custom Page (${p.status})`,
+      color: p.status === 'PUBLISHED'
+        ? 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800'
+        : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
+      icon: FileText,
+      targetType: 'CUSTOM_PAGE' as const
+    })),
     ...departments.map((d) => ({
       category: 'DEPARTMENTS' as const,
       label: d.name,
@@ -457,6 +485,12 @@ export const MenusAdminPage: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50">
             <Layers className="w-2.5 h-2.5" /> CMS Page
+          </span>
+        );
+      case 'CUSTOM_PAGE':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-900/50">
+            <FileText className="w-2.5 h-2.5" /> Custom Page
           </span>
         );
       case 'SECTION_ANCHOR':
@@ -1047,6 +1081,8 @@ export const MenusAdminPage: React.FC = () => {
                   setPickerCategory('ANCHORS');
                 } else if (newType === 'INTERNAL_PAGE') {
                   setPickerCategory('PAGES');
+                } else if (newType === 'CUSTOM_PAGE') {
+                  setPickerCategory('CUSTOM_PAGES');
                 } else if (newType === 'EXTERNAL_LINK' && (!url || url.startsWith('/'))) {
                   setUrl('https://');
                 }
@@ -1055,6 +1091,7 @@ export const MenusAdminPage: React.FC = () => {
             >
               <option value="DYNAMIC_MODULE">Dynamic College Module (Courses, Faculty, News, etc.)</option>
               <option value="INTERNAL_PAGE">Internal Dynamic Page (Slug Route)</option>
+              <option value="CUSTOM_PAGE">Custom Page (Page Editor)</option>
               <option value="SECTION_ANCHOR">Section Anchor (In-Page Home Scroll, e.g. /#departments)</option>
               <option value="EXTERNAL_LINK">External Website Link</option>
               <option value="FILE_DOWNLOAD">Brochure or Document Download</option>
@@ -1062,7 +1099,7 @@ export const MenusAdminPage: React.FC = () => {
           </div>
 
           {/* Categorized Route & Slug Directory Picker */}
-          {(targetType === 'DYNAMIC_MODULE' || targetType === 'INTERNAL_PAGE' || targetType === 'SECTION_ANCHOR') && (
+          {(targetType === 'DYNAMIC_MODULE' || targetType === 'INTERNAL_PAGE' || targetType === 'CUSTOM_PAGE' || targetType === 'SECTION_ANCHOR') && (
             <div className="space-y-2 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
@@ -1081,6 +1118,7 @@ export const MenusAdminPage: React.FC = () => {
                   { key: 'CORE', label: 'Core Modules' },
                   { key: 'ANCHORS', label: 'Scroll Anchors' },
                   { key: 'PAGES', label: 'CMS Pages' },
+                  { key: 'CUSTOM_PAGES', label: 'Custom Pages' },
                   { key: 'DEPARTMENTS', label: 'Departments' },
                   { key: 'NEWS', label: 'News' },
                   { key: 'NOTICES', label: 'Notices' },
@@ -1112,11 +1150,31 @@ export const MenusAdminPage: React.FC = () => {
                 />
               </div>
 
+              {pickerCategory === 'CUSTOM_PAGES' && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+                  Only published pages are visible on the public website. Publish draft pages before linking them.
+                </p>
+              )}
+
               {/* Routes List */}
               <div className="max-h-40 overflow-y-auto space-y-1 p-1 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
                 {filteredRoutes.length === 0 ? (
                   <div className="p-3 text-center text-xs text-slate-400">
-                    No routes found matching your filter.
+                    {pickerCategory === 'CUSTOM_PAGES' ? (
+                      <span>
+                        No custom pages found.{' '}
+                        <a
+                          href="/admin/custom-page-editor/new"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary font-semibold underline"
+                        >
+                          Create one in Page Editor
+                        </a>
+                      </span>
+                    ) : (
+                      'No routes found matching your filter.'
+                    )}
                   </div>
                 ) : (
                   filteredRoutes.map((r, rIdx) => {
@@ -1128,6 +1186,9 @@ export const MenusAdminPage: React.FC = () => {
                         key={`${r.url}-${rIdx}`}
                         onClick={() => {
                           setUrl(r.url);
+                          if ('targetType' in r && r.targetType) {
+                            setTargetType(r.targetType);
+                          }
                           if (!title.trim()) setTitle(r.label);
                         }}
                         className={`w-full p-2 rounded-lg text-left flex items-center justify-between gap-2 transition text-xs ${isSelected

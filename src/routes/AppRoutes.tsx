@@ -48,6 +48,7 @@ import { LibraryAdminPage } from '../pages/admin/LibraryAdminPage';
 import { AlumniAdminPage } from '../pages/admin/AlumniAdminPage';
 import { AboutAdminPage } from '../pages/admin/AboutAdminPage';
 import { PopupAnnouncementsAdmin } from '../pages/admin/PopupAnnouncementsAdmin';
+import { CustomPagesListPage, CustomPageEditorPage, LiveWebsitePreviewWorkspace } from '../custom-page-editor';
 
 import { SuperAdminLoginPage } from '../pages/superadmin/SuperAdminLoginPage';
 import { SuperAdminDashboard } from '../pages/superadmin/SuperAdminDashboard';
@@ -58,11 +59,11 @@ import { RolesPage } from '../pages/superadmin/RolesPage';
 import { DomainsPage } from '../pages/superadmin/DomainsPage';
 import { DatabasesPage } from '../pages/superadmin/DatabasesPage';
 import { TemplatesPage } from '../pages/superadmin/TemplatesPage';
-import { ThemesPage } from '../pages/superadmin/ThemesPage';
 import { FeaturesPage } from '../pages/superadmin/FeaturesPage';
 import { MigrationsPage } from '../pages/superadmin/MigrationsPage';
 import { AuditLogsPage } from '../pages/superadmin/AuditLogsPage';
 import { PlatformSettingsPage } from '../pages/superadmin/PlatformSettingsPage';
+import { TemplatePreviewPage } from '../pages/superadmin/TemplatePreviewPage';
 
 import { isPlatformRootHost } from '../services/apiClient';
 import { PlatformHomePage } from '../pages/platform/PlatformHomePage';
@@ -92,6 +93,7 @@ export const AppRoutes: React.FC = () => {
 
         {/* 1. SuperAdmin Control Plane Routes */}
         <Route path="/superadmin/login" element={<SuperAdminLoginPage />} />
+        <Route path="/superadmin/templates/preview/:templateCode" element={<TemplatePreviewPage />} />
         <Route path="/superadmin" element={<SuperAdminLayout />}>
           <Route index element={<Navigate to="/superadmin/dashboard" replace />} />
           <Route path="dashboard" element={<SuperAdminDashboard />} />
@@ -102,7 +104,6 @@ export const AppRoutes: React.FC = () => {
           <Route path="domains" element={<DomainsPage />} />
           <Route path="databases" element={<DatabasesPage />} />
           <Route path="templates" element={<TemplatesPage />} />
-          <Route path="themes" element={<ThemesPage />} />
           <Route path="features" element={<FeaturesPage />} />
           <Route path="migrations" element={<MigrationsPage />} />
           <Route path="audit-logs" element={<AuditLogsPage />} />
@@ -111,6 +112,19 @@ export const AppRoutes: React.FC = () => {
 
         {/* 2. CollegeAdmin CMS Routes (Tenant-Scoped) */}
         <Route path="/admin/login" element={<LoginPage />} />
+        <Route
+          path="/admin/custom-page-editor/live-preview"
+          element={<LiveWebsitePreviewWorkspace />}
+        />
+        <Route
+          path="/admin/custom-page-editor/template/:id"
+          element={<CustomPageEditorPage mode="template" />}
+        />
+        <Route
+          path="/admin/custom-page-editor/new"
+          element={<CustomPageEditorPage mode="page" isNew />}
+        />
+        <Route path="/admin/custom-page-editor/:id" element={<CustomPageEditorPage />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
@@ -127,6 +141,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="stats" element={<StatsAdminPage />} />
           <Route path="quote" element={<QuoteAdminPage />} />
           <Route path="pages" element={<PagesAdminPage />} />
+          <Route path="custom-page-editor" element={<CustomPagesListPage />} />
           <Route path="admissions" element={<AdmissionsManagementPage />} />
           <Route path="contact-submissions" element={<ContactSubmissionsAdminPage />} />
           <Route path="contact-info-settings" element={<ContactInfoAdminPage />} />

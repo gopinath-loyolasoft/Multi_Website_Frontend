@@ -1,15 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Globe2, ArrowUp } from 'lucide-react';
 import { useTenant } from '../tenant/TenantContext';
 import { MenuItem } from '../types';
 import { MarqueeBar } from '../components/common/MarqueeBar';
 import { SitePopupModal } from '../components/common/SitePopupModal';
 import { useActiveTemplate } from '../templates/templateRegistry';
+import { ConnectionErrorState } from '../UI_Componentes/ui';
+import { appendLivePreviewParams, isLivePreviewFrame, isSameOriginMessage } from '../utils/livePreviewBridge';
 
 export const WebsiteLayout: React.FC = () => {
-  const { siteConfig, loading, error, tenantDomain } = useTenant();
+  const { siteConfig, loading, error, errorKind, tenantDomain, refreshConfig } = useTenant();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [mobileExpanded, setMobileExpanded] = useState<Record<string, boolean>>({});
@@ -17,6 +20,33 @@ export const WebsiteLayout: React.FC = () => {
   const dropdownTimeoutRef = useRef<any>(null);
 
   const Template = useActiveTemplate();
+
+  // Preserve live_preview=1&preview=true across menu/link navigations inside the preview iframe
+  useEffect(() => {
+    if (isLivePreviewFrame()) {
+      sessionStorage.setItem('cpe_live_preview_active', '1');
+    } else if (
+      window.parent !== window &&
+      sessionStorage.getItem('cpe_live_preview_active') === '1' &&
+      Boolean(localStorage.getItem('college_auth_token')) &&
+      !location.search.includes('live_preview=1')
+    ) {
+      const nextUrl = appendLivePreviewParams(`${location.pathname}${location.search}${location.hash}`);
+      navigate(nextUrl, { replace: true });
+    }
+  }, [location.pathname, location.search, location.hash, navigate]);
+
+  // Refresh tenant site config (menus/submenus) when notified by LiveWebsitePreviewWorkspace
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (!isSameOriginMessage(event)) return;
+      if (event.data?.type === 'CPE_REFRESH_SITE_CONFIG') {
+        refreshConfig();
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [refreshConfig]);
 
   // Update browser document title dynamically
   useEffect(() => {
@@ -77,6 +107,20 @@ export const WebsiteLayout: React.FC = () => {
   }
 
   if (error || !siteConfig) {
+    if (errorKind === 'CONNECTION' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
+          <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800">
+            <ConnectionErrorState
+              variant={typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'server'}
+              onRetry={refreshConfig}
+              retrying={loading}
+            />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
         <div className="max-w-md bg-white p-8 rounded-2xl shadow-xl border border-red-100">
@@ -85,7 +129,7 @@ export const WebsiteLayout: React.FC = () => {
           </div>
           <h2 className="text-xl font-bold text-slate-900 mb-2">College Not Found</h2>
           <p className="text-slate-600 text-sm mb-6">
-            Domain <strong>{tenantDomain}</strong> is not configured or backend is unavailable.
+            Domain <strong>{tenantDomain}</strong> is not configured yet.
           </p>
           <div className="flex gap-2 justify-center">
             <a

@@ -1,19 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
-import { PageData } from '../../types';
+import { useParams, useSearchParams, Link, useLocation } from 'react-router-dom';
+import { PageData, PageSection } from '../../types';
 import { apiClient } from '../../services/apiClient';
 import { PageRenderer } from '../../components/dynamic/SectionRenderer';
 import { useTenant } from '../../tenant/TenantContext';
+import { CustomPageRenderer, customPageEditorApi, PublicCustomPageData } from '../../custom-page-editor';
+import {
+  isLivePreviewFrame,
+  isSameOriginMessage,
+  postLivePreviewMessage,
+} from '../../utils/livePreviewBridge';
 
 export const DynamicPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const previewToken = searchParams.get('preview_token');
-  const isPreview = searchParams.get('preview') === 'true' || Boolean(previewToken);
+  const isEditorPreview = searchParams.get('editor_preview') === '1' || searchParams.get('editor_preview') === 'true';
+  const livePreviewActive = isLivePreviewFrame();
+  const isPreview = searchParams.get('preview') === 'true' || Boolean(previewToken) || livePreviewActive;
   const activeSlug = slug || 'home';
   const { tenantDomain } = useTenant();
 
   const [pageData, setPageData] = useState<PageData | null>(null);
+  const [customPageData, setCustomPageData] = useState<PublicCustomPageData | null>(null);
+  const [injectedSection, setInjectedSection] = useState<{ section: PageSection; mode: 'create' | 'edit' } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,18 +33,56 @@ export const DynamicPage: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
+        setPageData(null);
+        setCustomPageData(null);
+
         let queryParams = '';
         if (previewToken) {
           queryParams = `?preview_token=${encodeURIComponent(previewToken)}`;
         } else if (isPreview) {
           queryParams = '?preview=true';
         }
-        const res = await apiClient.get(`/site/pages/${activeSlug}${queryParams}`);
-        if (res.data.success) {
-          setPageData(res.data.data);
-        } else {
-          setError(res.data.message);
+
+        const [legacyOutcome, customOutcome] = await Promise.allSettled([
+          apiClient.get(`/site/pages/${activeSlug}${queryParams}`),
+          customPageEditorApi.getPublicPage(activeSlug, {
+            preview: isEditorPreview || isPreview,
+            previewToken,
+          }),
+        ]);
+
+        const customResolved =
+          customOutcome.status === 'fulfilled' ? customOutcome.value : null;
+        const legacyRes =
+          legacyOutcome.status === 'fulfilled' ? legacyOutcome.value : null;
+        const legacyResolved =
+          legacyRes?.data?.success ? legacyRes.data.data : null;
+
+        if (isEditorPreview && customResolved) {
+          setCustomPageData(customResolved);
+          return;
         }
+
+        if (customResolved?.overrideLegacyPage) {
+          setCustomPageData(customResolved);
+          return;
+        }
+
+        if (legacyResolved) {
+          setPageData(legacyResolved);
+          return;
+        }
+
+        if (customResolved) {
+          setCustomPageData(customResolved);
+          return;
+        }
+
+        const legacyErr =
+          legacyOutcome.status === 'rejected'
+            ? legacyOutcome.reason?.response?.data?.message
+            : legacyRes?.data?.message;
+        setError(legacyErr || `Page '${activeSlug}' not found.`);
       } catch (err: any) {
         setError(err.response?.data?.message || `Page '${activeSlug}' not found.`);
       } finally {
@@ -41,13 +90,117 @@ export const DynamicPage: React.FC = () => {
       }
     };
     fetchPage();
-  }, [activeSlug, tenantDomain, isPreview, previewToken]);
+  }, [activeSlug, tenantDomain, isPreview, isEditorPreview, previewToken]);
+
+  // Notify parent LiveWebsitePreviewWorkspace / SectionWizardDrawer when page finishes loading
+  useEffect(() => {
+    if (!livePreviewActive || loading) return;
+    if (customPageData) {
+      postLivePreviewMessage(window.parent, {
+        type: 'CPE_PREVIEW_READY',
+        payload: {
+          pathname: location.pathname,
+          slug: customPageData.slug || activeSlug,
+          pageType: 'custom',
+          customPageId: customPageData.id,
+          title: customPageData.title,
+          blocks: customPageData.blocks,
+        },
+      });
+    } else if (pageData) {
+      postLivePreviewMessage(window.parent, {
+        type: 'CPE_PREVIEW_READY',
+        payload: {
+          pathname: location.pathname,
+          slug: pageData.slug || activeSlug,
+          pageType: 'legacy',
+          title: pageData.title,
+        },
+      });
+    }
+  }, [livePreviewActive, loading, customPageData?.id, pageData?.id, activeSlug, location.pathname]);
+
+  // Listen for live block syncs or unsaved section preview injections from parent
+  useEffect(() => {
+    if (!livePreviewActive) return;
+    const handleMessage = (event: MessageEvent) => {
+      if (!isSameOriginMessage(event)) return;
+      const msg = event.data;
+      if (!msg || typeof msg.type !== 'string') return;
+
+      if (msg.type === 'CPE_SYNC_DRAFT_BLOCKS') {
+        const { pageId, blocks } = msg.payload || {};
+        setCustomPageData((prev) => (prev && prev.id === pageId ? { ...prev, blocks } : prev));
+      }
+
+      if (msg.type === 'CPE_INJECT_PREVIEW_SECTION') {
+        const { section, mode } = msg.payload || {};
+        if (section) {
+          setInjectedSection({ section, mode: mode || 'create' });
+          window.setTimeout(() => {
+            const el = document.querySelector('[data-cpe-injected-section="true"]');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 150);
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [livePreviewActive]);
 
   if (loading) {
     return (
       <div className="py-24 flex flex-col items-center justify-center space-y-4">
         <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
         <p className="text-slate-500 text-sm font-medium">Loading dynamic page sections...</p>
+      </div>
+    );
+  }
+
+  if (customPageData) {
+    return <CustomPageRenderer page={customPageData} />;
+  }
+
+  const effectiveSections: PageSection[] = (() => {
+    const base = pageData?.sections ? [...pageData.sections] : [];
+    if (!injectedSection) return base;
+    const { section, mode } = injectedSection;
+    if (mode === 'edit' && section.id) {
+      const idx = base.findIndex((s) => s.id === section.id);
+      if (idx >= 0) {
+        base[idx] = section;
+        return base.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      }
+    }
+    return [...base, section].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  })();
+
+  if (injectedSection && effectiveSections.length > 0) {
+    return (
+      <div className="w-full">
+        {effectiveSections.map((sec) => {
+          const isTarget = sec.id === injectedSection.section.id;
+          return (
+            <div
+              key={sec.id}
+              data-cpe-injected-section={isTarget ? 'true' : undefined}
+              className={
+                isTarget
+                  ? 'relative ring-2 ring-blue-600 ring-offset-2 rounded-sm'
+                  : undefined
+              }
+            >
+              {isTarget && (
+                <div className="bg-blue-600 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 flex items-center justify-between">
+                  <span>Live Unsaved Section Preview ({sec.sectionType})</span>
+                  <span>Order #{sec.sortOrder}</span>
+                </div>
+              )}
+              <PageRenderer sections={[sec]} />
+            </div>
+          );
+        })}
       </div>
     );
   }

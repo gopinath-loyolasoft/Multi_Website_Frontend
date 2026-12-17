@@ -30,10 +30,10 @@ import {
   Files,
   ExternalLink,
 } from 'lucide-react';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, isConnectionError } from '../../services/apiClient';
 import { useTenant } from '../../tenant/TenantContext';
 import { PageSection, SectionSettings } from '../../types';
-import { FormDrawer, Drawer, Input, Select, Switch, LivePreviewModal, ConfirmDialog } from '../../UI_Componentes/ui';
+import { FormDrawer, Drawer, Input, Select, Switch, LivePreviewModal, ConfirmDialog, ConnectionErrorState } from '../../UI_Componentes/ui';
 import { SectionContentEditor } from '../../components/admin/SectionContentEditor';
 import { SectionWizardDrawer } from '../../components/admin/SectionWizardDrawer';
 import { slugify, copyToClipboard } from '../../utils/helpers';
@@ -317,6 +317,7 @@ export const PagesAdminPage: React.FC = () => {
   const [pages, setPages] = useState<AdminPageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isConnErr, setIsConnErr] = useState(false);
   const [notice, setNotice] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [search, setSearch] = useState('');
 
@@ -414,6 +415,7 @@ export const PagesAdminPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
+      setIsConnErr(false);
       const res = await apiClient.get('/admin/pages');
       const data = res.data?.data;
       const list = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
@@ -425,6 +427,7 @@ export const PagesAdminPage: React.FC = () => {
         }))
       );
     } catch (err: any) {
+      setIsConnErr(isConnectionError(err));
       setError(err?.response?.data?.message || err?.message || 'Failed to load pages');
     } finally {
       setLoading(false);
@@ -742,87 +745,6 @@ export const PagesAdminPage: React.FC = () => {
   };
 
   const [sectionIdOrderRunning, setsectionIdOrderRunning] = useState<string | number | null>(null);
-  const [isSeedingSections, setIsSeedingSections] = useState(false);
-
-  const handleSeedDefaultSections = async () => {
-    if (!sectionsPage) return;
-    setIsSeedingSections(true);
-    try {
-      // 1. Try dedicated backend seed endpoint
-      try {
-        const res = await apiClient.post(`/admin/pages/${sectionsPage.id}/sections/seed-default`);
-        if (res.data?.success) {
-          const list = res.data.data;
-          setSections(Array.isArray(list) ? list : []);
-          notify('All default college module sections synchronized successfully!');
-          refreshConfig?.();
-          await fetchPages();
-          return;
-        }
-      } catch (e) {
-        console.warn('Backend seed-default endpoint returned error, using direct API sync fallback...', e);
-      }
-
-      // 2. Fallback: Add missing sections via standard section POST API
-      const existingTypes = new Set(sections.map((s) => s.sectionType?.toUpperCase()));
-      const defaultBlueprint = [
-        { type: 'HERO_SLIDER', title: 'Hero Slider & Highlights', subtitle: 'Campus showcase and online admissions call to action' },
-        { type: 'STATISTICS', title: 'Key Statistics & Milestones', subtitle: 'Institutional track record, accreditations, and student excellence' },
-        { type: 'QUOTE', title: 'Leadership & Vision', subtitle: 'Message from the Chancellor & Academic Directorate' },
-        { type: 'DEPARTMENTS', title: 'Academic Departments', subtitle: 'Specialized schools offering cutting-edge undergraduate & postgraduate disciplines' },
-        { type: 'COURSES', title: 'Degree Programs & Curricula', subtitle: 'Industry-aligned academic pathways and career-oriented certifications' },
-        { type: 'FACULTY', title: 'Distinguished Faculty', subtitle: 'Renowned professors, doctorate researchers, and industry fellows' },
-        { type: 'PLACEMENTS', title: 'Placement Partners', subtitle: 'Our students are placed in leading global organizations' },
-        { type: 'COMPLIANCE', title: 'Mandatory Disclosures & Compliance', subtitle: 'Official statutory compliance documents and AICTE regulatory disclosures' },
-        { type: 'TRANSPORT', title: 'Campus Transport & Bus Services', subtitle: 'Comprehensive fleet connecting major transit hubs to campus' },
-        { type: 'HOSTELS', title: 'Hostels & Residential Facilities', subtitle: 'Safe, comfortable, and modern campus housing for students' },
-        { type: 'LIBRARY', title: 'Central Library & Learning Resources', subtitle: 'Access e-journals, previous question papers, and academic repositories' },
-        { type: 'ALUMNI', title: 'Distinguished Alumni', subtitle: 'Celebrating our graduates leading industries around the globe' },
-        { type: 'NEWS', title: 'Latest Campus News', subtitle: 'Campus events, research breakthroughs, honors, and press announcements' },
-        { type: 'EVENTS', title: 'Upcoming Campus Events', subtitle: 'Academic conferences, symposiums, student fests, and cultural celebrations' },
-        { type: 'NOTICES', title: 'Official Notice Board', subtitle: 'Important administrative updates, examination schedules, and circulars' },
-        { type: 'GALLERY', title: 'Campus Photo Gallery', subtitle: 'A visual journey across our world-class laboratories, library, and campus architecture' },
-        { type: 'CONTACT', title: 'Campus Helpdesk & Location', subtitle: 'Reach our admissions desk, administrative offices, and visit our campus' },
-      ];
-
-      let currentMaxSort = sections.length;
-      for (const item of defaultBlueprint) {
-        const hasHero = existingTypes.has('HERO') || existingTypes.has('HERO_SLIDER');
-        if (item.type === 'HERO_SLIDER' && hasHero) continue;
-        if (existingTypes.has(item.type)) continue;
-
-        currentMaxSort++;
-        await apiClient.post(`/admin/pages/${sectionsPage.id}/sections`, {
-          sectionType: item.type,
-          title: item.title,
-          subtitle: item.subtitle,
-          content: {},
-          settings: {
-            columns: 3,
-            cardVariant: 'standard',
-            alignment: 'center',
-            background: 'light',
-            spacing: 'normal',
-            containerWidth: 'standard',
-          },
-          sortOrder: currentMaxSort,
-          isVisible: true,
-        });
-      }
-
-      const fresh = await apiClient.get(`/admin/pages/${sectionsPage.id}/sections`);
-      const data = fresh.data?.data;
-      const updatedList = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
-      setSections(updatedList);
-      notify('All default college module sections populated successfully!');
-      refreshConfig?.();
-      await fetchPages();
-    } catch (err: any) {
-      notify(err?.response?.data?.message || err?.message || 'Failed to auto-seed sections', 'error');
-    } finally {
-      setIsSeedingSections(false);
-    }
-  };
 
   const handleQuickAddSingleModule = async (mod: { type: string; title: string; subtitle: string }) => {
     if (!sectionsPage) return;
@@ -1136,10 +1058,14 @@ export const PagesAdminPage: React.FC = () => {
             <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
           </div>
         ) : error ? (
-          <div className="flex items-center gap-2.5 px-5 py-14 text-sm text-red-600 dark:text-red-400 justify-center">
-            <AlertCircle className="w-5 h-5" />
-            {error}
-          </div>
+          isConnErr ? (
+            <ConnectionErrorState onRetry={fetchPages} retrying={loading} />
+          ) : (
+            <div className="flex items-center gap-2.5 px-5 py-14 text-sm text-red-600 dark:text-red-400 justify-center">
+              <AlertCircle className="w-5 h-5" />
+              {error}
+            </div>
+          )
         ) : filteredPages.length === 0 ? (
           <div className="py-20 text-center space-y-3">
             <div className="mx-auto w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
@@ -1404,17 +1330,6 @@ export const PagesAdminPage: React.FC = () => {
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
-                onClick={handleSeedDefaultSections}
-                disabled={isSeedingSections || sectionsLoading}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900 transition cursor-pointer shadow-xs disabled:opacity-50"
-                title="Populate missing standard college module sections (Hero, Stats, Quote, Departments, Courses, Faculty, News, Events, Notices, Gallery, Contact)"
-              >
-                <Sparkles className={`w-3.5 h-3.5 ${isSeedingSections ? 'animate-spin' : 'text-indigo-600'}`} />
-                <span>{isSeedingSections ? 'Syncing...' : '⚡ Auto-Generate'}</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={handleOpenImportModal}
                 disabled={sectionsLoading}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition cursor-pointer shadow-xs"
@@ -1477,7 +1392,7 @@ export const PagesAdminPage: React.FC = () => {
                 This page has no sections configured yet
               </p>
               <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
-                You can import sections from any existing page, auto-generate the complete suite of institutional sections, or create custom sections manually.
+                You can import sections from any existing page or create custom sections manually.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -1488,20 +1403,6 @@ export const PagesAdminPage: React.FC = () => {
               >
                 <FolderDown className="w-4 h-4 text-emerald-600" />
                 <span>Import from Another Page</span>
-              </button>
-              <button
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                onClick={handleSeedDefaultSections}
-                disabled={isSeedingSections}
-              >
-                <Sparkles
-                  className={`w-4 h-4 ${isSeedingSections ? 'animate-spin' : ''}`}
-                />
-                <span>
-                  {isSeedingSections
-                    ? 'Populating...'
-                    : '⚡ Auto-Generate College Modules'}
-                </span>
               </button>
               <button
                 onClick={openCreateSection}
@@ -1528,7 +1429,7 @@ export const PagesAdminPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mt-0.5">
-                    Sync or browse pre-built institutional modules (Placements, Compliance, Hostels, Transport, Library, Alumni, Departments, etc.) onto this page.
+                    Browse pre-built institutional modules (Placements, Compliance, Hostels, Transport, Library, Alumni, Departments, etc.) onto this page.
                   </p>
                 </div>
               </div>
@@ -1544,16 +1445,6 @@ export const PagesAdminPage: React.FC = () => {
                 >
                   <FolderDown className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Browse / Import Modules</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSeedDefaultSections}
-                  disabled={isSeedingSections}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  title="Populate missing institutional modules automatically"
-                >
-                  <Sparkles className={`w-3.5 h-3.5 ${isSeedingSections ? 'animate-spin' : ''}`} />
-                  <span>{isSeedingSections ? 'Syncing...' : 'Auto-Sync All Modules'}</span>
                 </button>
               </div>
             </div>
@@ -1573,15 +1464,6 @@ export const PagesAdminPage: React.FC = () => {
                 >
                   <FolderDown className="w-3 h-3" />
                   <span>Import Section</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSeedDefaultSections}
-                  disabled={isSeedingSections}
-                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  <span>Sync Modules</span>
                 </button>
               </div>
             </div>

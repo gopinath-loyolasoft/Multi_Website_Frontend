@@ -31,6 +31,7 @@ export * from './Badge/Badge';
 // Feedback & Loading
 export * from './Feedback/Spinner';
 export * from './Feedback/Alert';
+export * from './Feedback/ConnectionErrorState';
 
 // Form Controls
 export * from './Form/Input';

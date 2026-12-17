@@ -6,7 +6,6 @@ import {
   Users,
   Globe2,
   Database,
-  Palette,
   Sliders,
   GitBranch,
   FileClock,
@@ -104,7 +103,6 @@ export const SuperAdminLayout: React.FC = () => {
       items: [
         { label: 'Templates', path: '/superadmin/templates', icon: LayoutTemplate },
         { label: 'Databases', path: '/superadmin/databases', icon: Database },
-        { label: 'Themes', path: '/superadmin/themes', icon: Palette },
         { label: 'Features', path: '/superadmin/features', icon: Sliders },
       ],
     },
