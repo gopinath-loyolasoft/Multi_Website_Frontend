@@ -17,7 +17,7 @@ import {
   Sparkles,
   Check
 } from 'lucide-react';
-import { CollegeDetails, Theme } from '../../types';
+import { CollegeDetails } from '../../types';
 import { apiClient } from '../../services/apiClient';
 import { DeleteCollegeModal } from './DeleteCollegeModal';
 import { ConfirmDialog } from '../../UI_Componentes/ui';
@@ -29,10 +29,11 @@ const TEMPLATE_OPTIONS = [
   { code: 'MEDICAL_MODERN', number: 'PACK 3', name: 'Medical & Healthcare Institute Suite', icon: '⚕️', defaultTheme: 'THEME_TEAL' },
   { code: 'UNIVERSITY_MODERN', number: 'PACK 4', name: 'University & Multi-Faculty Suite', icon: '🎓', defaultTheme: 'THEME_CRIMSON' },
   { code: 'SALESIAN_SLANTED', number: 'PACK 5', name: '3D Slanted Navy & Gold Suite', icon: '⚡', defaultTheme: 'THEME_BLUE' },
-  { code: 'DESIGN_3D_GLASS', number: 'PACK 6', name: '3D Holographic Glassmorphism Suite', icon: '💎', defaultTheme: 'THEME_TEAL' },
-  { code: 'DESIGN_3D_ISOMETRIC', number: 'PACK 7', name: '3D Isometric Tactile Elevation Suite', icon: '🧊', defaultTheme: 'THEME_GOLD' },
-  { code: 'DESIGN_3D_KINETIC', number: 'PACK 8', name: '3D Kinetic Perspective & Flip Suite', icon: '⚡', defaultTheme: 'THEME_CRIMSON' },
-  { code: 'DESIGN_3D_NEUMORPHIC', number: 'PACK 9', name: '3D Neumorphic Soft Depth Suite', icon: '🛡️', defaultTheme: 'THEME_TEAL' },
+  // Temporarily hidden from SuperAdmin UI (kept for future use)
+  // { code: 'DESIGN_3D_GLASS', number: 'PACK 6', name: '3D Holographic Glassmorphism Suite', icon: '💎', defaultTheme: 'THEME_TEAL' },
+  // { code: 'DESIGN_3D_ISOMETRIC', number: 'PACK 7', name: '3D Isometric Tactile Elevation Suite', icon: '🧊', defaultTheme: 'THEME_GOLD' },
+  // { code: 'DESIGN_3D_KINETIC', number: 'PACK 8', name: '3D Kinetic Perspective & Flip Suite', icon: '⚡', defaultTheme: 'THEME_CRIMSON' },
+  // { code: 'DESIGN_3D_NEUMORPHIC', number: 'PACK 9', name: '3D Neumorphic Soft Depth Suite', icon: '🛡️', defaultTheme: 'THEME_TEAL' },
 ];
 
 const FEATURE_LABEL_MAP: Record<string, string> = {
@@ -105,7 +106,6 @@ export const CollegeDetailPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [details, setDetails] = useState<CollegeDetails | null>(null);
-  const [themes, setThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -126,7 +126,6 @@ export const CollegeDetailPage: React.FC = () => {
 
   const [newDomain, setNewDomain] = useState('');
   const [isAddingDomain, setIsAddingDomain] = useState(false);
-  const [selectedThemeId, setSelectedThemeId] = useState<string | number>('');
   const [selectedTemplateCode, setSelectedTemplateCode] = useState<string>('ENGINEERING_MODERN');
   const [featuresState, setFeaturesState] = useState<{ [key: string]: boolean }>({});
   const [savingFeatures, setSavingFeatures] = useState(false);
@@ -155,16 +154,14 @@ export const CollegeDetailPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const [colRes, themesRes, settingsRes] = await Promise.all([
+      const [colRes, settingsRes] = await Promise.all([
         apiClient.get(`/superadmin/colleges/${id}`),
-        apiClient.get('/superadmin/themes'),
         apiClient.get(`/superadmin/colleges/${id}/settings`).catch(() => ({ data: { success: false, data: null } }))
       ]);
 
       if (colRes.data.success) {
         const data: CollegeDetails = colRes.data.data;
         setDetails(data);
-        setSelectedThemeId(data.tenant.defaultThemeId || data.theme?.id || '');
         setSelectedTemplateCode(data.tenant.templateCode || 'ENGINEERING_MODERN');
 
         const featMap: { [key: string]: boolean } = {};
@@ -174,10 +171,6 @@ export const CollegeDetailPage: React.FC = () => {
         setFeaturesState(featMap);
       } else {
         setError(colRes.data.message || 'College not found');
-      }
-
-      if (themesRes.data.success) {
-        setThemes(themesRes.data.data);
       }
 
       if (settingsRes.data?.success && settingsRes.data?.data) {
@@ -300,19 +293,6 @@ export const CollegeDetailPage: React.FC = () => {
     } catch (err: any) {
       console.error(err);
       showActionError(err.response?.data?.message || 'Failed to remove domain.');
-    }
-  };
-
-  const handleThemeChange = async (themeId: string | number) => {
-    if (!details) return;
-    try {
-      setSelectedThemeId(themeId);
-      await apiClient.put(`/superadmin/colleges/${details.tenant.id}/theme`, { themeId });
-      showNotice('Theme assignment updated.');
-      await fetchCollegeDetails();
-    } catch (err: any) {
-      console.error(err);
-      showActionError(err.response?.data?.message || 'Failed to update theme.');
     }
   };
 
@@ -549,12 +529,12 @@ export const CollegeDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Card 3: Theme & Template Configuration */}
+        {/* Card 3: Template Configuration */}
         <div className="p-5 rounded-xl bg-white border border-slate-200 space-y-4 shadow-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
               <Palette className="w-4 h-4 text-blue-600" />
-              <span>Theme & Template Architecture</span>
+              <span>Website Template Architecture</span>
             </div>
             {Boolean(tenant.templateCode) && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-50 text-blue-800 border border-blue-200">
@@ -568,7 +548,7 @@ export const CollegeDetailPage: React.FC = () => {
             {/* Template Package Switcher */}
             <div className="space-y-1.5">
               <label className="block font-bold text-slate-700">
-                1. Website Template Package (Packs 1–9)
+                Website Template Package (Packs 1–9)
               </label>
               <select
                 value={selectedTemplateCode}
@@ -586,26 +566,9 @@ export const CollegeDetailPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Theme Color Palette */}
-            <div className="space-y-1.5">
-              <label className="block font-bold text-slate-700">
-                2. Active Color Palette & Typography
-              </label>
-              <select
-                value={selectedThemeId}
-                onChange={(e) => handleThemeChange(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-blue-600"
-              >
-                {themes.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    🎨 {t.name} ({t.code})
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                Live URL: <code className="text-blue-600 font-mono">{formatDisplayDomain(tenant.primaryDomain, tenant.tenantCode, tenant.slug)}</code>
-              </p>
-            </div>
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Live URL: <code className="text-blue-600 font-mono">{formatDisplayDomain(tenant.primaryDomain, tenant.tenantCode, tenant.slug)}</code>
+            </p>
           </div>
         </div>
 

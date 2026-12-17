@@ -1,11 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { SiteConfig } from '../types';
-import { apiClient, getActiveTenantDomain } from '../services/apiClient';
+import { apiClient, getActiveTenantDomain, isConnectionError } from '../services/apiClient';
+
+export type TenantErrorKind = 'CONNECTION' | 'NOT_FOUND' | 'OTHER' | null;
 
 interface TenantContextType {
   siteConfig: SiteConfig | null;
   loading: boolean;
   error: string | null;
+  errorKind: TenantErrorKind;
   tenantDomain: string;
   setTenantDomain: (domain: string) => void;
   refreshConfig: () => Promise<void>;
@@ -18,19 +21,29 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<TenantErrorKind>(null);
 
   const fetchConfig = async () => {
     try {
       setLoading(true);
       setError(null);
+      setErrorKind(null);
       const res = await apiClient.get('/site/config');
       if (res.data.success) {
         setSiteConfig(res.data.data);
       } else {
         setError(res.data.message || 'Failed to load site config');
+        setErrorKind('OTHER');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || err.message || 'Could not connect to college API');
+      if (isConnectionError(err)) {
+        setErrorKind('CONNECTION');
+      } else if (err?.response?.status === 404) {
+        setErrorKind('NOT_FOUND');
+      } else {
+        setErrorKind('OTHER');
+      }
+      setError(err.response?.data?.message || err.message || 'Unable to connect to the server right now.');
     } finally {
       setLoading(false);
     }
@@ -74,6 +87,7 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         siteConfig,
         loading,
         error,
+        errorKind,
         tenantDomain,
         setTenantDomain,
         refreshConfig: fetchConfig,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, Palette, ShieldCheck, UserCheck, Eye, EyeOff, Lock, RefreshCw } from 'lucide-react';
-import { Tenant, Theme } from '../../types';
+import { Tenant } from '../../types';
 import { apiClient } from '../../services/apiClient';
 import { FormDrawer } from '../../UI_Componentes/ui';
 import { slugify } from '../../utils/helpers';
@@ -20,19 +20,16 @@ interface Props {
   onClose: () => void;
   onSuccess: () => void;
   college: Tenant | null;
-  themes: Theme[];
 }
 
 export const EditCollegeModal: React.FC<Props> = ({
   isOpen,
   onClose,
   onSuccess,
-  college,
-  themes
+  college
 }) => {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
-  const [defaultThemeId, setDefaultThemeId] = useState<string | number>('');
   const [loginTemplate, setLoginTemplate] = useState<string>('template2');
   const [templateCode, setTemplateCode] = useState<string>('ENGINEERING_MODERN');
   const [adminUsername, setAdminUsername] = useState('');
@@ -112,6 +109,7 @@ export const EditCollegeModal: React.FC<Props> = ({
       bg: 'from-[#134975] to-[#e5a912]',
       badgeBg: 'bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'
     },
+    /* Temporarily hidden from SuperAdmin UI (kept for future use)
     {
       id: 'pack6',
       templateCode: 'DESIGN_3D_GLASS',
@@ -168,6 +166,7 @@ export const EditCollegeModal: React.FC<Props> = ({
       bg: 'from-teal-600 to-slate-700',
       badgeBg: 'bg-teal-100 text-teal-900 border-teal-300'
     }
+    */
   ];
 
   const handleSelectDesignPack = (packId: string) => {
@@ -175,17 +174,12 @@ export const EditCollegeModal: React.FC<Props> = ({
     if (!pack) return;
     setTemplateCode(pack.templateCode);
     setLoginTemplate(pack.loginTemplate);
-    const matchingTheme = themes.find(t => pack.themeCandidates.includes(t.code)) || themes[0];
-    if (matchingTheme) {
-      setDefaultThemeId(matchingTheme.id);
-    }
   };
 
   useEffect(() => {
     if (college) {
       setName(college.name || '');
       setSlug(college.slug || '');
-      setDefaultThemeId(college.defaultThemeId || '');
       
       const initialTemplateCode = college.templateCode || 'ENGINEERING_MODERN';
       const initialPack = designPacksList.find(p => p.templateCode === initialTemplateCode) 
@@ -223,9 +217,6 @@ export const EditCollegeModal: React.FC<Props> = ({
                 setLoginTemplate(pack.loginTemplate);
               }
             }
-            if (details.tenant?.defaultThemeId) {
-              setDefaultThemeId(details.tenant.defaultThemeId);
-            }
           }
         })
         .catch((err) => {
@@ -242,6 +233,10 @@ export const EditCollegeModal: React.FC<Props> = ({
       setError('Name and slug are required.');
       return;
     }
+    if (name.trim().length > 255) {
+      setError('College Institution Name must not exceed 255 characters.');
+      return;
+    }
 
     try {
       setLoading(true);
@@ -249,7 +244,6 @@ export const EditCollegeModal: React.FC<Props> = ({
       const payload: any = {
         name: name.trim(),
         slug: slug.trim().toLowerCase(),
-        defaultThemeId: defaultThemeId ? defaultThemeId : null,
         loginTemplate: loginTemplate,
         templateCode: templateCode
       };
@@ -279,7 +273,7 @@ export const EditCollegeModal: React.FC<Props> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Edit College Details"
-      subtitle={`Tenant Code: ${college.tenantCode} — Configure college identity, theme & admin password`}
+      subtitle={`Tenant Code: ${college.tenantCode} — Configure college identity, template & admin password`}
       icon={<Building2 className="w-5 h-5 text-blue-600" />}
       mode="edit"
       onSubmit={handleSubmit}
@@ -302,8 +296,9 @@ export const EditCollegeModal: React.FC<Props> = ({
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              setSlug(slugify(e.target.value));
+              setSlug(slugify(e.target.value).slice(0, 255).replace(/-+$/, ''));
             }}
+            maxLength={255}
             className="w-full px-3.5 py-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
             placeholder="e.g. Oxford Engineering College"
             required
@@ -313,7 +308,6 @@ export const EditCollegeModal: React.FC<Props> = ({
         {/* Unified College Design & Theme Pack Selector */}
         {(() => {
           const currentActivePack = designPacksList.find(p => p.templateCode === templateCode) || designPacksList.find(p => p.loginTemplate === loginTemplate) || designPacksList[0];
-          const assignedTheme = themes.find(t => String(t.id) === String(defaultThemeId)) || themes[0];
 
           return (
             <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
@@ -364,11 +358,7 @@ export const EditCollegeModal: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                  <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
-                    <span className="text-[10px] font-bold text-slate-400 block uppercase">🎨 Assigned Palette</span>
-                    <span className="font-bold text-slate-800 dark:text-slate-200 truncate block mt-0.5">{assignedTheme?.name || 'Default Palette'}</span>
-                  </div>
+                <div className="grid grid-cols-1 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
                   <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700">
                     <span className="text-[10px] font-bold text-slate-400 block uppercase">🔐 Admin Login</span>
                     <span className="font-bold text-slate-800 dark:text-slate-200 truncate block mt-0.5">{currentActivePack.loginStyleName}</span>

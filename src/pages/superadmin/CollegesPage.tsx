@@ -22,7 +22,7 @@ import {
   Alert, 
   useToast 
 } from '../../UI_Componentes/ui';
-import { Tenant, Theme } from '../../types';
+import { Tenant } from '../../types';
 import { apiClient } from '../../services/apiClient';
 import { resolveTenantPortalUrl, formatDisplayDomain } from '../../utils/domainUtils';
 import { CreateCollegeDrawer } from './CreateCollegeDrawer';
@@ -31,7 +31,6 @@ import { DeleteCollegeModal } from './DeleteCollegeModal';
 
 export const CollegesPage: React.FC = () => {
   const [colleges, setColleges] = useState<Tenant[]>([]);
-  const [themes, setThemes] = useState<Theme[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -46,18 +45,12 @@ export const CollegesPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const [collegesRes, themesRes] = await Promise.all([
-        apiClient.get('/superadmin/colleges'),
-        apiClient.get('/superadmin/themes')
-      ]);
+      const collegesRes = await apiClient.get('/superadmin/colleges');
 
       if (collegesRes.data.success) {
         setColleges(collegesRes.data.data || []);
       } else {
         setError(collegesRes.data.message || 'Failed to load colleges');
-      }
-      if (themesRes.data.success) {
-        setThemes(themesRes.data.data || []);
       }
     } catch (err: any) {
       console.error(err);
@@ -227,7 +220,7 @@ export const CollegesPage: React.FC = () => {
             <span>Colleges & Tenants Control</span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Centrally manage colleges, status, isolated PostgreSQL databases, routing domains, and themes.
+            Centrally manage colleges, status, isolated PostgreSQL databases, and routing domains.
           </p>
         </div>
 
@@ -299,7 +292,6 @@ export const CollegesPage: React.FC = () => {
           fetchColleges();
           toast.success('College list refreshed after successful provisioning!');
         }}
-        themes={themes}
       />
 
       {/* Edit College Modal */}
@@ -311,7 +303,6 @@ export const CollegesPage: React.FC = () => {
           fetchColleges();
           toast.success('College updated successfully!');
         }}
-        themes={themes}
       />
 
       {/* Delete College Modal */}

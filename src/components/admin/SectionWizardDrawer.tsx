@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   X,
   Search,
@@ -51,11 +51,17 @@ import {
 import { SectionSettings, PageSection } from '../../types';
 import { SectionContentEditor } from './SectionContentEditor';
 import { SectionRenderer } from '../dynamic/SectionRenderer';
+import {
+  buildLivePreviewUrl,
+  isSameOriginMessage,
+  postLivePreviewMessage,
+} from '../../utils/livePreviewBridge';
 import { Input, Select, Switch } from '../../UI_Componentes/ui';
 import {
   VisualCanvasEditor,
   INITIAL_CANVAS_STARTER,
   convertSectionToCanvasBlocks,
+  convertMultipleSectionsToCanvasBlocks,
   syncBlocksToStructuredContent,
 } from '../canvas-builder';
 
@@ -1463,6 +1469,8 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
   // Wizard Step: 1 (Type), 2 (Appearance), 3 (Content), 4 (Drag & Drop Studio), 5 (Live Preview)
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(mode === 'edit' ? 3 : 1);
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [previewMode, setPreviewMode] = useState<'live-site' | 'section-only'>('live-site');
+  const previewIframeRef = useRef<HTMLIFrameElement | null>(null);
   const [activeTab, setActiveTab] = useState<'ALL' | SectionTypeMeta['category']>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -1470,7 +1478,10 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
   const [isFullScreen, setIsFullScreen] = useState(false);
 
   // Section State
+  const [selectedTypes, setSelectedTypes] = useState<string[]>(['TEXT']);
   const [selectedType, setSelectedType] = useState<string>('TEXT');
+  const isCompositeCanvas = mode === 'create' && selectedTypes.length > 1;
+  const isDirectStudio = selectedType === 'CUSTOM_CANVAS' || isCompositeCanvas;
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [content, setContent] = useState<Record<string, any>>({});
@@ -1487,12 +1498,48 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
   const [sortOrder, setSortOrder] = useState<number>(defaultSortOrder);
   const [isVisible, setIsVisible] = useState<boolean>(true);
 
+  useEffect(() => {
+    if (!isOpen || currentStep !== 5 || previewMode !== 'live-site') return;
+    const targetPage = availablePages.find((p) => p.id === currentPageId);
+    const targetSlug = targetPage?.slug || 'home';
+    const previewSectionObj: PageSection = {
+      id: editingSection?.id ? String(editingSection.id) : 'preview-section-id',
+      pageId: currentPageId ? String(currentPageId) : 'preview-page-id',
+      sectionType: selectedType,
+      title: title.trim(),
+      subtitle: subtitle.trim(),
+      content,
+      settings,
+      sortOrder: Number(sortOrder) || defaultSortOrder,
+      isVisible: true,
+    };
+
+    const handleMsg = (event: MessageEvent) => {
+      if (!isSameOriginMessage(event)) return;
+      if (event.data?.type === 'CPE_PREVIEW_READY') {
+        postLivePreviewMessage(previewIframeRef.current?.contentWindow, {
+          type: 'CPE_INJECT_PREVIEW_SECTION',
+          payload: {
+            targetPageId: currentPageId ? String(currentPageId) : undefined,
+            targetSlug,
+            section: previewSectionObj,
+            mode,
+          },
+        });
+      }
+    };
+
+    window.addEventListener('message', handleMsg);
+    return () => window.removeEventListener('message', handleMsg);
+  }, [isOpen, currentStep, previewMode, currentPageId, availablePages, editingSection?.id, selectedType, title, subtitle, content, settings, sortOrder, defaultSortOrder, mode]);
+
   // Initialize or reset form state when opening or changing section
   useEffect(() => {
     if (!isOpen) return;
 
     if (mode === 'edit' && editingSection) {
       const type = editingSection.sectionType || 'TEXT';
+      setSelectedTypes([type]);
       setSelectedType(type);
       setTitle(editingSection.title || '');
       setSubtitle(editingSection.subtitle || '');
@@ -1514,6 +1561,7 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
       setShowAdvanced(false);
       setValidationError(null);
     } else {
+      setSelectedTypes(['TEXT']);
       setSelectedType('TEXT');
       setTitle('About Our Institution');
       setSubtitle('Learn more about our heritage and academic legacy');
@@ -1538,12 +1586,9 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
     }
   }, [isOpen, mode, editingSection, defaultSortOrder]);
 
-  // Handle section type selection
-  const handleSelectType = (typeMeta: SectionTypeMeta) => {
-    setSelectedType(typeMeta.code);
-
-    // If Blank Canvas is selected in create mode, jump DIRECTLY to Step 4 Studio
-    if (typeMeta.code === 'CUSTOM_CANVAS' && mode === 'create') {
+  const applySingleTypeDefaults = (code: string) => {
+    const typeMeta = SECTION_METADATA_CATALOG.find((m) => m.code === code);
+    if (code === 'CUSTOM_CANVAS') {
       setTitle('');
       setSubtitle('');
       setContent({
@@ -1561,22 +1606,128 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
           containerWidth: 'standard',
         }
       );
-      setCurrentStep(4); // Instant fast-track directly to Step 4 Studio!
       return;
     }
 
-    // If in create mode for pre-built template sections, auto-populate sensible defaults & optimal layout settings
-    if (mode === 'create') {
-      setTitle(typeMeta.defaultTitle || '');
-      setSubtitle(typeMeta.defaultSubtitle || '');
-      const starter = DEFAULT_CONTENT_BY_TYPE[typeMeta.code.toUpperCase()] || {};
-      setContent(JSON.parse(JSON.stringify(starter)));
-      const optimal = DEFAULT_SETTINGS_BY_TYPE[typeMeta.code.toUpperCase()];
-      if (optimal) {
-        setSettings({ ...optimal });
-      }
-      setCurrentStep(2); // Automatically advance to Step 2: Appearance & Layout
+    setTitle(typeMeta?.defaultTitle || '');
+    setSubtitle(typeMeta?.defaultSubtitle || '');
+    const starter = DEFAULT_CONTENT_BY_TYPE[code.toUpperCase()] || {};
+    setContent(JSON.parse(JSON.stringify(starter)));
+    const optimal = DEFAULT_SETTINGS_BY_TYPE[code.toUpperCase()];
+    if (optimal) {
+      setSettings({ ...optimal });
     }
+  };
+
+  const compileCompositeCanvas = (codes: string[] = selectedTypes) => {
+    const items = codes.map((code) => {
+      const upper = code.toUpperCase();
+      const meta = SECTION_METADATA_CATALOG.find((m) => m.code === upper);
+      const starter = JSON.parse(JSON.stringify(DEFAULT_CONTENT_BY_TYPE[upper] || {}));
+      const optimal = DEFAULT_SETTINGS_BY_TYPE[upper] || {
+        columns: 1,
+        cardVariant: 'standard',
+        alignment: 'left',
+        background: 'light',
+        spacing: 'normal',
+        containerWidth: 'standard',
+      };
+      return {
+        sectionType: upper,
+        content: starter,
+        title: meta?.defaultTitle || meta?.name || upper,
+        subtitle: meta?.defaultSubtitle || '',
+        settings: optimal,
+      };
+    });
+
+    const combinedBlocks = convertMultipleSectionsToCanvasBlocks(items);
+    const labelSummary = codes
+      .map((c) => SECTION_METADATA_CATALOG.find((m) => m.code === c)?.name || c)
+      .slice(0, 2)
+      .join(' + ');
+    const compositeTitle =
+      codes.length > 2 ? `${labelSummary} (+${codes.length - 2} more)` : labelSummary;
+
+    setSelectedType('CUSTOM_CANVAS');
+    setTitle(compositeTitle);
+    setSubtitle('');
+    setContent({
+      canvasVersion: '1.0',
+      containerWidth: 'standard',
+      blocks: combinedBlocks,
+    });
+    setSettings(
+      DEFAULT_SETTINGS_BY_TYPE.CUSTOM_CANVAS || {
+        columns: 1,
+        cardVariant: 'standard',
+        alignment: 'left',
+        background: 'light',
+        spacing: 'normal',
+        containerWidth: 'standard',
+      }
+    );
+  };
+
+  // Handle section type selection (supports multi-select in create mode)
+  const handleSelectType = (typeMeta: SectionTypeMeta) => {
+    setValidationError(null);
+
+    if (mode !== 'create') {
+      setSelectedTypes([typeMeta.code]);
+      setSelectedType(typeMeta.code);
+      return;
+    }
+
+    if (typeMeta.code === 'CUSTOM_CANVAS') {
+      setSelectedTypes(['CUSTOM_CANVAS']);
+      setSelectedType('CUSTOM_CANVAS');
+      applySingleTypeDefaults('CUSTOM_CANVAS');
+      return;
+    }
+
+    const withoutBlank = selectedTypes.filter((c) => c !== 'CUSTOM_CANVAS');
+    const exists = withoutBlank.includes(typeMeta.code);
+    const next = exists
+      ? withoutBlank.filter((c) => c !== typeMeta.code)
+      : [...withoutBlank, typeMeta.code];
+
+    setSelectedTypes(next);
+    if (next.length === 1) {
+      setSelectedType(next[0]);
+      applySingleTypeDefaults(next[0]);
+    } else if (next.length > 1) {
+      setSelectedType('CUSTOM_CANVAS');
+    } else {
+      setSelectedType('');
+    }
+  };
+
+  const handleMoveSelectedType = (index: number, direction: -1 | 1) => {
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= selectedTypes.length) return;
+    const next = [...selectedTypes];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIdx, 0, moved);
+    setSelectedTypes(next);
+  };
+
+  const handleRemoveSelectedType = (code: string) => {
+    const next = selectedTypes.filter((c) => c !== code);
+    setSelectedTypes(next);
+    if (next.length === 1) {
+      setSelectedType(next[0]);
+      applySingleTypeDefaults(next[0]);
+    } else if (next.length > 1) {
+      setSelectedType('CUSTOM_CANVAS');
+    } else {
+      setSelectedType('');
+    }
+  };
+
+  const handleClearSelectedTypes = () => {
+    setSelectedTypes([]);
+    setSelectedType('');
   };
 
   // Filtered types by category and search query
@@ -1616,7 +1767,11 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
   const navigateToStep = (targetStep: 1 | 2 | 3 | 4 | 5) => {
     setValidationError(null);
     if (targetStep === 4) {
-      if (selectedType !== 'CUSTOM_CANVAS') {
+      if (isCompositeCanvas) {
+        if (currentStep === 1 || !Array.isArray(content.blocks) || content.blocks.length === 0) {
+          compileCompositeCanvas(selectedTypes);
+        }
+      } else if (selectedType && selectedType !== 'CUSTOM_CANVAS') {
         // Convert latest Step 3 form content (uploaded photos, texts) into fresh Canvas blocks for Studio
         const freshBlocks = convertSectionToCanvasBlocks(
           selectedType,
@@ -1639,12 +1794,16 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
   const handleNext = () => {
     setValidationError(null);
     if (currentStep === 1) {
-      if (!selectedType) {
-        setValidationError('Please choose a section type to continue.');
+      if (selectedTypes.length === 0 || !selectedType) {
+        setValidationError('Please choose at least one section type or feature to continue.');
         return;
       }
-      if (selectedType === 'CUSTOM_CANVAS') {
-        navigateToStep(4);
+      if (selectedTypes.length > 1) {
+        compileCompositeCanvas(selectedTypes);
+        setCurrentStep(4);
+      } else if (selectedType === 'CUSTOM_CANVAS') {
+        applySingleTypeDefaults('CUSTOM_CANVAS');
+        setCurrentStep(4);
       } else {
         navigateToStep(2);
       }
@@ -1662,8 +1821,8 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
     if (currentStep === 5) {
       setCurrentStep(4);
     } else if (currentStep === 4) {
-      if (selectedType === 'CUSTOM_CANVAS' && mode === 'create') {
-        setCurrentStep(1); // Return directly to Step 1 for Blank Canvas
+      if (isDirectStudio && mode === 'create') {
+        setCurrentStep(1); // Return directly to Step 1 for Blank Canvas / Multi-Type Composite
       } else {
         setCurrentStep(3);
       }
@@ -1912,10 +2071,10 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                     {/* Step 2: Appearance & Layout */}
                     <button
                       type="button"
-                      onClick={() => selectedType !== 'CUSTOM_CANVAS' && navigateToStep(2)}
-                      disabled={selectedType === 'CUSTOM_CANVAS'}
+                      onClick={() => !isDirectStudio && navigateToStep(2)}
+                      disabled={isDirectStudio}
                       className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border transition text-left cursor-pointer ${
-                        selectedType === 'CUSTOM_CANVAS'
+                        isDirectStudio
                           ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-800 text-slate-400 bg-slate-50 dark:bg-slate-900'
                           : currentStep === 2
                           ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold shadow-2xs'
@@ -1941,10 +2100,10 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                     {/* Step 3: Content & Media */}
                     <button
                       type="button"
-                      onClick={() => selectedType !== 'CUSTOM_CANVAS' && navigateToStep(3)}
-                      disabled={selectedType === 'CUSTOM_CANVAS'}
+                      onClick={() => !isDirectStudio && navigateToStep(3)}
+                      disabled={isDirectStudio}
                       className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl border transition text-left cursor-pointer ${
-                        selectedType === 'CUSTOM_CANVAS'
+                        isDirectStudio
                           ? 'opacity-40 cursor-not-allowed border-slate-200 dark:border-slate-800 text-slate-400 bg-slate-50 dark:bg-slate-900'
                           : currentStep === 3
                           ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold shadow-2xs'
@@ -2058,28 +2217,109 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                 </div>
 
                 {/* Category Filter Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                  {CATEGORY_TABS.map((tab) => (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => setActiveTab(tab.key)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-                        activeTab === tab.key
-                          ? 'bg-blue-600 text-white shadow-2xs'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    {CATEGORY_TABS.map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setActiveTab(tab.key)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
+                          activeTab === tab.key
+                            ? 'bg-blue-600 text-white shadow-2xs'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3 text-purple-500" />
+                    Select 1 or multiple types to edit together in Studio
+                  </span>
                 </div>
+
+                {/* Ordered Multi-Select Selection Tray */}
+                {selectedTypes.length > 0 && (
+                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                          {selectedTypes.length > 1
+                            ? `Selected for Studio Canvas (${selectedTypes.length})`
+                            : 'Selected Type'}
+                        </span>
+                        {selectedTypes.length > 1 && (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300">
+                            Combined into 1 Canvas
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleClearSelectedTypes}
+                        className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 cursor-pointer"
+                      >
+                        Clear All
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {selectedTypes.map((code, idx) => {
+                        const meta = SECTION_METADATA_CATALOG.find((m) => m.code === code);
+                        return (
+                          <div
+                            key={code}
+                            className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs"
+                          >
+                            <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                              {idx + 1}
+                            </span>
+                            <span className="max-w-[160px] truncate">{meta?.name || code}</span>
+                            {selectedTypes.length > 1 && (
+                              <div className="flex items-center border-l border-slate-200 dark:border-slate-700 pl-1 ml-0.5 gap-0.5">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveSelectedType(idx, -1)}
+                                  className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 cursor-pointer"
+                                  title="Move earlier"
+                                >
+                                  <ArrowLeft className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === selectedTypes.length - 1}
+                                  onClick={() => handleMoveSelectedType(idx, 1)}
+                                  className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 cursor-pointer"
+                                  title="Move later"
+                                >
+                                  <ArrowRight className="w-3 h-3" />
+                                </button>
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveSelectedType(code)}
+                              className="p-0.5 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                              title="Remove"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Responsive Visual Wireframe Cards Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 pt-1">
                   {filteredCatalog.map((item) => {
                     const IconComp = item.icon;
-                    const isSelected = selectedType === item.code;
+                    const selectionIndex = selectedTypes.indexOf(item.code);
+                    const isSelected = selectionIndex !== -1;
 
                     return (
                       <div
@@ -2120,8 +2360,12 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                               </div>
 
                               {isSelected && (
-                                <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                                  <Check className="w-2.5 h-2.5" />
+                                <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs text-[10px] font-bold">
+                                  {selectedTypes.length > 1 ? (
+                                    selectionIndex + 1
+                                  ) : (
+                                    <Check className="w-3 h-3" />
+                                  )}
                                 </span>
                               )}
                             </div>
@@ -2671,6 +2915,10 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                     setContent(synced);
                   }}
                   onSyncFromLayout={() => {
+                    if (isCompositeCanvas) {
+                      compileCompositeCanvas(selectedTypes);
+                      return;
+                    }
                     const freshBlocks = convertSectionToCanvasBlocks(selectedType, content, title, subtitle, settings, true);
                     setContent((prev) => ({
                       ...prev,
@@ -2686,7 +2934,35 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
             {/* ═════════════════════════════════════════════════════════
                 STEP 5: LIVE RESPONSIVE INLINE PREVIEW
             ═════════════════════════════════════════════════════════ */}
-            {currentStep === 5 && (
+            {currentStep === 5 && (() => {
+              const targetPage = availablePages.find((p) => p.id === currentPageId);
+              const targetSlug = targetPage?.slug || 'home';
+              const liveSiteUrl = buildLivePreviewUrl(targetSlug);
+              const previewSectionObj: PageSection = {
+                id: editingSection?.id ? String(editingSection.id) : 'preview-section-id',
+                pageId: currentPageId ? String(currentPageId) : 'preview-page-id',
+                sectionType: selectedType,
+                title: title.trim(),
+                subtitle: subtitle.trim(),
+                content,
+                settings,
+                sortOrder: Number(sortOrder) || defaultSortOrder,
+                isVisible: true,
+              };
+
+              const pushPreviewSection = () => {
+                postLivePreviewMessage(previewIframeRef.current?.contentWindow, {
+                  type: 'CPE_INJECT_PREVIEW_SECTION',
+                  payload: {
+                    targetPageId: currentPageId ? String(currentPageId) : undefined,
+                    targetSlug,
+                    section: previewSectionObj,
+                    mode,
+                  },
+                });
+              };
+
+              return (
               <div className="space-y-4 animate-in fade-in duration-200">
                 {/* Device Toolbar & Section Info */}
                 <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80">
@@ -2704,12 +2980,40 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Real-time interactive rendering of your configured section layout
+                        {previewMode === 'live-site'
+                          ? `Previewing inside actual /${targetSlug === 'home' ? '' : targetSlug} college website`
+                          : 'Isolated section rendering'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Device Viewport Selector */}
+                  {/* Preview Mode & Device Viewport Selector */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center bg-white dark:bg-slate-900 rounded-xl p-1 border border-slate-200 dark:border-slate-700 shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode('live-site')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                          previewMode === 'live-site'
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                        }`}
+                      >
+                        Full Live Website
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode('section-only')}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                          previewMode === 'section-only'
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                        }`}
+                      >
+                        Section Only
+                      </button>
+                    </div>
+
                   <div className="flex items-center bg-white dark:bg-slate-900 rounded-xl p-1 border border-slate-200 dark:border-slate-700 shadow-2xs">
                     <button
                       type="button"
@@ -2753,10 +3057,11 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                       <span className="hidden sm:inline">Mobile (375px)</span>
                     </button>
                   </div>
+                  </div>
                 </div>
 
-                {/* Live Canvas Mockup */}
-                <div className="p-4 sm:p-6 rounded-2xl bg-slate-950/5 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex justify-center items-start min-h-[420px] overflow-x-auto">
+                {/* Live Canvas / Full Website Iframe */}
+                <div className="p-4 sm:p-6 rounded-2xl bg-slate-950/5 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex justify-center items-start min-h-[480px] overflow-x-auto">
                   <div
                     className={`transition-all duration-300 w-full bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden ${
                       previewDevice === 'tablet'
@@ -2773,38 +3078,46 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
                         <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
                         <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
                       </div>
-                      <span className="text-[10px] truncate max-w-[200px]">
-                        {previewDevice === 'desktop'
+                      <span className="text-[10px] truncate max-w-[240px]">
+                        {previewMode === 'live-site'
+                          ? `/${targetSlug === 'home' ? '' : targetSlug} (${previewDevice})`
+                          : previewDevice === 'desktop'
                           ? 'Desktop Preview (100%)'
                           : previewDevice === 'tablet'
                           ? 'Tablet View (768px)'
                           : 'Mobile View (375px)'}
                       </span>
-                      <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase">
-                        {selectedType}
-                      </span>
+                      <a
+                        href={`/admin/custom-page-editor/live-preview?slug=${encodeURIComponent(targetSlug)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                      >
+                        Open Interactive Site Editor ↗
+                      </a>
                     </div>
 
-                    {/* Dynamic Section Content Rendering */}
-                    <div className="p-2 sm:p-4">
-                      <SectionRenderer
-                        section={{
-                          id: 'preview-section-id',
-                          pageId: 'preview-page-id',
-                          sectionType: selectedType,
-                          title: title.trim(),
-                          subtitle: subtitle.trim(),
-                          content,
-                          settings,
-                          sortOrder: Number(sortOrder) || defaultSortOrder,
-                          isVisible: true,
+                    {previewMode === 'live-site' ? (
+                      <iframe
+                        ref={previewIframeRef}
+                        src={liveSiteUrl}
+                        title="Full Live Website Preview"
+                        onLoad={() => {
+                          pushPreviewSection();
+                          window.setTimeout(pushPreviewSection, 400);
                         }}
+                        className="w-full h-[560px] border-0 bg-white"
                       />
-                    </div>
+                    ) : (
+                      <div className="p-2 sm:p-4">
+                        <SectionRenderer section={previewSectionObj} />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* ─────────────────────────────────────────────────────────────
@@ -2836,18 +3149,45 @@ export const SectionWizardDrawer: React.FC<SectionWizardDrawerProps> = ({
               </button>
 
               {currentStep === 1 && (
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition cursor-pointer shadow-sm shadow-blue-600/20"
-                >
-                  <span>
-                    {selectedType === 'CUSTOM_CANVAS'
-                      ? 'Open Visual Studio'
-                      : 'Continue to Appearance'}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {selectedTypes.length === 1 && selectedType !== 'CUSTOM_CANVAS' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigateToStep(4);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 hover:bg-purple-100 dark:hover:bg-purple-900/50 transition cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Open in Studio</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    disabled={selectedTypes.length === 0}
+                    className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm ${
+                      selectedTypes.length > 1
+                        ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/20'
+                        : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20'
+                    }`}
+                  >
+                    {selectedTypes.length > 1 ? (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Open All ({selectedTypes.length}) in Visual Studio</span>
+                      </>
+                    ) : selectedType === 'CUSTOM_CANVAS' ? (
+                      <span>Open Visual Studio</span>
+                    ) : selectedTypes.length === 0 ? (
+                      <span>Select a Type to Continue</span>
+                    ) : (
+                      <span>Continue to Appearance</span>
+                    )}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               )}
 
               {currentStep === 2 && (

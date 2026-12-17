@@ -19,7 +19,7 @@ import {
   Select,
   Alert
 } from '../../UI_Componentes/ui';
-import { CreateCollegeWorkflowRequest, Theme } from '../../types';
+import { CreateCollegeWorkflowRequest } from '../../types';
 import { apiClient } from '../../services/apiClient';
 import { 
   resolveTenantPortalUrl, 
@@ -44,14 +44,12 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  themes: Theme[];
 }
 
 export const CreateCollegeDrawer: React.FC<Props> = ({
   isOpen,
   onClose,
   onSuccess,
-  themes,
 }) => {
   const [name, setName] = useState('');
   const [tenantCode, setTenantCode] = useState('');
@@ -60,7 +58,6 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
   const [databaseName, setDatabaseName] = useState('');
   const [templateCode, setTemplateCode] = useState<string>('ENGINEERING_MODERN');
   const [loginTemplate, setLoginTemplate] = useState<string>('template2');
-  const [defaultThemeId, setDefaultThemeId] = useState<string | number>(themes[0]?.id || 1);
   const [enabledFeatures, setEnabledFeatures] = useState<string[]>([
     'PAGES', 'MENUS', 'THEMES', 'BANNERS', 'MARQUEE', 'STATS', 'NEWS', 'EVENTS', 'GALLERY', 'DEPARTMENTS', 'COURSES', 'FACULTY', 'ADMISSIONS'
   ]);
@@ -203,6 +200,7 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
         'PLACEMENTS', 'COMPLIANCE', 'TRANSPORT', 'HOSTELS', 'LIBRARY', 'ALUMNI'
       ]
     },
+    /* Temporarily hidden from SuperAdmin UI (kept for future use)
     {
       id: 'pack6',
       templateCode: 'DESIGN_3D_GLASS',
@@ -279,6 +277,7 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
         'PLACEMENTS', 'COMPLIANCE', 'TRANSPORT', 'HOSTELS', 'LIBRARY', 'ALUMNI'
       ]
     }
+    */
   ];
 
   const handleSelectDesignPack = (packId: string) => {
@@ -287,11 +286,6 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
     setTemplateCode(pack.templateCode);
     setLoginTemplate(pack.loginTemplate);
     setEnabledFeatures(pack.recommended);
-
-    const matchingTheme = themes.find(t => pack.themeCandidates.includes(t.code)) || themes[0];
-    if (matchingTheme) {
-      setDefaultThemeId(matchingTheme.id);
-    }
   };
 
   const handleResetFeatures = () => {
@@ -302,31 +296,31 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
   };
 
   const updateDerivedFields = (currentName: string, currentCode: string) => {
-    const cleanSlug = currentName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const cleanSlug = currentName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 255).replace(/-+$/, '');
     const codeKey = currentCode.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
     const prefix = codeKey || cleanSlug;
     const base = getPlatformBaseDomain();
 
     if (!isDomainTouchedRef.current) {
-      setPrimaryDomain(prefix ? `${prefix}.${base}` : '');
+      setPrimaryDomain(prefix ? `${prefix}.${base}`.slice(0, 255) : '');
     }
     if (!isDbTouchedRef.current) {
-      setDatabaseName(prefix ? `college_${prefix.replace(/-/g, '_')}_database` : '');
+      setDatabaseName(prefix ? `college_${prefix.replace(/-/g, '_')}_database`.slice(0, 100) : '');
     }
     if (!isUserTouchedRef.current) {
-      setAdminUsername(prefix ? `${prefix}-admin` : '');
+      setAdminUsername(prefix ? `${prefix}-admin`.slice(0, 100) : '');
     }
     if (!isEmailTouchedRef.current) {
-      setAdminEmail(prefix ? `admin@${prefix}.edu` : '');
+      setAdminEmail(prefix ? `admin@${prefix}.edu`.slice(0, 255) : '');
     }
     if (!isFullNameTouchedRef.current) {
-      setAdminFullName(currentName.trim() ? `${currentName.trim()} Administrator` : '');
+      setAdminFullName(currentName.trim() ? `${currentName.trim()} Administrator`.slice(0, 255) : '');
     }
   };
 
   const handleNameChange = (val: string) => {
     setName(val);
-    const cleanSlug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const cleanSlug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 255).replace(/-+$/, '');
     setSlug(cleanSlug);
     updateDerivedFields(val, tenantCode);
   };
@@ -383,28 +377,51 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedCode = tenantCode.trim().toUpperCase();
+
+    if (!trimmedName || !trimmedCode) {
+      setError('College Full Name and College Code are required.');
+      return;
+    }
+    if (trimmedName.length > 255) {
+      setError('College Full Name must not exceed 255 characters.');
+      return;
+    }
+    if (trimmedCode.length > 50) {
+      setError('College Code must not exceed 50 characters.');
+      return;
+    }
+    if (adminFullName.trim().length > 255) {
+      setError('Admin Full Name must not exceed 255 characters.');
+      return;
+    }
+    if (adminUsername.trim().length > 100) {
+      setError('Admin Username must not exceed 100 characters.');
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
 
-      const fallbackDomain = slug.trim() || tenantCode.trim().toLowerCase();
+      const fallbackDomain = slug.trim() || trimmedCode.toLowerCase();
       const cleanPrimaryDomain = sanitizeDomain(primaryDomain || fallbackDomain);
-      const resolvedDbName = databaseName.trim() || `college_${tenantCode.toLowerCase()}_database`;
-      const resolvedSlug = slug.trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || tenantCode.toLowerCase();
+      const resolvedDbName = databaseName.trim() || `college_${trimmedCode.toLowerCase()}_database`;
+      const resolvedSlug = (slug.trim() || trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || trimmedCode.toLowerCase()).slice(0, 255).replace(/-+$/, '');
 
       const payload: CreateCollegeWorkflowRequest = {
-        name: name.trim(),
-        tenantCode: tenantCode.trim().toUpperCase(),
+        name: trimmedName,
+        tenantCode: trimmedCode,
         slug: resolvedSlug.toLowerCase(),
-        primaryDomain: cleanPrimaryDomain,
-        databaseName: resolvedDbName,
-        defaultThemeId: defaultThemeId ? defaultThemeId : undefined,
+        primaryDomain: cleanPrimaryDomain.slice(0, 255),
+        databaseName: resolvedDbName.slice(0, 100),
         templateCode,
         loginTemplate,
         enabledFeatures,
-        adminUsername,
-        adminEmail,
-        adminFullName,
+        adminUsername: adminUsername.trim(),
+        adminEmail: adminEmail.trim(),
+        adminFullName: adminFullName.trim(),
         adminPassword,
       };
 
@@ -625,6 +642,7 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
                   placeholder="e.g. RCM Arts & Science College"
                   value={name}
                   onChange={(e) => handleNameChange(e.target.value)}
+                  maxLength={255}
                   required
                 />
                 <Input
@@ -632,6 +650,7 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
                   placeholder="e.g. RCM"
                   value={tenantCode}
                   onChange={(e) => handleCodeChange(e.target.value)}
+                  maxLength={50}
                   required
                 />
               </div>
@@ -689,7 +708,6 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
             {/* Single Unified 3-in-1 Design Pack Dropdown */}
             {(() => {
               const currentActivePack = designPacksList.find(p => p.templateCode === templateCode) || designPacksList[0];
-              const assignedTheme = themes.find(t => String(t.id) === String(defaultThemeId)) || themes[0];
 
               return (
                 <div className="space-y-3">
@@ -733,17 +751,11 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
                       {currentActivePack.description}
                     </p>
 
-                    {/* 3 Unified Spec Badges (Website Layout, Color Palette, Admin Login Screen) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-200/80 dark:border-slate-800 text-[11px]">
+                    {/* 2 Unified Spec Badges (Website Layout, Admin Login Screen) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-200/80 dark:border-slate-800 text-[11px]">
                       <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
                         <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block uppercase">🌐 Website Layout</span>
                         <span className="font-bold text-slate-800 dark:text-slate-200 truncate block mt-0.5">{currentActivePack.category}</span>
-                      </div>
-                      <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block uppercase">🎨 Color Palette</span>
-                        <span className="font-bold text-slate-800 dark:text-slate-200 truncate block mt-0.5">
-                          {assignedTheme?.name || 'Default Palette'}
-                        </span>
                       </div>
                       <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
                         <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block uppercase">🔐 Admin Login</span>
@@ -803,6 +815,7 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
                   isUserTouchedRef.current = e.target.value.trim().length > 0;
                   setAdminUsername(e.target.value);
                 }}
+                maxLength={100}
                 required
               />
               <Input
@@ -820,6 +833,7 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
                   isEmailTouchedRef.current = e.target.value.trim().length > 0;
                   setAdminEmail(e.target.value);
                 }}
+                maxLength={255}
                 required
               />
               <Input
@@ -829,6 +843,7 @@ export const CreateCollegeDrawer: React.FC<Props> = ({
                   isFullNameTouchedRef.current = e.target.value.trim().length > 0;
                   setAdminFullName(e.target.value);
                 }}
+                maxLength={255}
                 required
               />
             </div>

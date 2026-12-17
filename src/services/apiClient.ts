@@ -54,9 +54,53 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+export type ApiErrorKind = 'OFFLINE' | 'SERVER_UNREACHABLE' | 'TIMEOUT' | 'HTTP_ERROR';
+
+export const CONNECTION_STATUS_EVENT = 'app:connection-status';
+
+const emitConnectionStatus = (reachable: boolean, kind?: ApiErrorKind) => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(CONNECTION_STATUS_EVENT, { detail: { reachable, kind } })
+    );
+  }
+};
+
+export const isConnectionError = (error: any): boolean => {
+  if (!error) return false;
+  if (error.isConnectionError) return true;
+  const status = error.response?.status;
+  return (
+    error.message === 'Network Error' ||
+    error.code === 'ECONNABORTED' ||
+    !error.response ||
+    status === 0 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504
+  );
+};
+
+export const getApiErrorKind = (error: any): ApiErrorKind => {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return 'OFFLINE';
+  }
+  if (!error) return 'HTTP_ERROR';
+  if (error.code === 'ECONNABORTED') return 'TIMEOUT';
+  const status = error.response?.status;
+  if (!error.response || status === 0 || status === 502 || status === 503 || status === 504 || error.message === 'Network Error') {
+    return 'SERVER_UNREACHABLE';
+  }
+  return 'HTTP_ERROR';
+};
+
 // Helper to extract a clear, human-readable reason why an operation or deletion failed
-export const getApiErrorMessage = (error: any, fallback = 'Operation failed'): string => {
+export const getApiErrorMessage = (error: any, fallback = 'Something went wrong. Please try again.'): string => {
   if (!error) return fallback;
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return 'You appear to be offline. Please check your internet connection and try again.';
+  }
 
   // 1. Direct server-provided explanation (business rule, validation, constraint message)
   const serverMsg = error.response?.data?.message || error.response?.data?.error;
@@ -65,36 +109,36 @@ export const getApiErrorMessage = (error: any, fallback = 'Operation failed'): s
   }
 
   const status = error.response?.status;
-  const method = (error.config?.method || 'DELETE').toUpperCase();
-  const url = error.config?.url || '';
+  const method = (error.config?.method || 'GET').toUpperCase();
 
-  // 2. Specific HTTP Status Reasons
+  // 2. Network, timeout, or gateway unavailability — never expose internal URLs/ports in the UI
+  if (isConnectionError(error)) {
+    const targetBase = getApiBaseUrl();
+    console.warn(`[API Connection Error] ${method} ${targetBase}${error.config?.url || ''}`, error.message || status);
+    if (error.code === 'ECONNABORTED') {
+      return 'The request timed out. Please check your connection and try again.';
+    }
+    return 'Unable to connect to the server right now. Please try again in a moment.';
+  }
+
+  // 3. Specific HTTP Status Reasons
   if (status === 405) {
-    return `Server Method Not Allowed (HTTP 405): The server web server or WebDAV module blocked the '${method}' request on '${url}'. If running on IIS, please disable WebDAV Publishing in IIS Manager.`;
+    return 'This action is not allowed by the server right now. Please try again or contact support.';
   }
   if (status === 403) {
-    return `Access Denied (HTTP 403): You do not have permission to delete or modify this resource.`;
+    return 'Access denied. You do not have permission to perform this action.';
   }
   if (status === 404) {
-    return `Resource Not Found (HTTP 404): This record does not exist or has already been deleted.`;
+    return 'The requested record could not be found.';
   }
   if (status === 409) {
-    return `Dependency Conflict (HTTP 409): Cannot delete this record because other active records (such as pages, domains, users, or modules) depend on it.`;
+    return 'This record cannot be modified or deleted because other active items depend on it.';
   }
   if (status === 400) {
-    return serverMsg || `Invalid Request (HTTP 400): The deletion request was rejected by platform business rules.`;
+    return serverMsg || 'Invalid request. Please check your input and try again.';
   }
-  if (status === 500) {
-    return serverMsg || `Server Error (HTTP 500): The database or backend server encountered an error while processing the delete action.`;
-  }
-
-  // 3. Network or Preflight failure (instead of generic "Network Error")
-  if (error.message === 'Network Error' || !error.response) {
-    const targetBase = getApiBaseUrl();
-    if (method === 'DELETE' || method === 'PUT') {
-      return `Server Communication Blocked: The server at ${targetBase} rejected the ${method} request (likely HTTP 405 Method Not Allowed / IIS WebDAV blocking). Please check that WebDAV is disabled in IIS or verify backend port.`;
-    }
-    return `Cannot connect to server at ${targetBase}. Please verify the backend API is running and reachable.`;
+  if (status >= 500) {
+    return serverMsg || 'A server error occurred while processing your request. Please try again.';
   }
 
   return error.message || fallback;
@@ -102,7 +146,10 @@ export const getApiErrorMessage = (error: any, fallback = 'Operation failed'): s
 
 // Response interceptor to handle 401 Unauthorized globally and inject clear failure explanations
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    emitConnectionStatus(true);
+    return response;
+  },
   (error) => {
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('college_auth_token');
@@ -114,9 +161,20 @@ apiClient.interceptors.response.use(
       }
     }
 
+    const errorKind = getApiErrorKind(error);
+    const connError = errorKind !== 'HTTP_ERROR';
+    if (connError) {
+      emitConnectionStatus(false, errorKind);
+    } else {
+      emitConnectionStatus(true);
+    }
+
     // Synthesize clear human-readable error reason
     const clearMessage = getApiErrorMessage(error);
     error.message = clearMessage;
+    error.isConnectionError = connError;
+    error.connectionKind = errorKind;
+
     if (error.response?.data && typeof error.response.data === 'object') {
       error.response.data.message = clearMessage;
     } else {

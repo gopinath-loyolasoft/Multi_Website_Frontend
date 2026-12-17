@@ -1332,3 +1332,58 @@ export function syncBlocksToStructuredContent(
 
   return updated;
 }
+
+function ensureUniqueBlockIds(blocks: CanvasBlock[], prefix: string): CanvasBlock[] {
+  return blocks.map((block, idx) => ({
+    ...block,
+    id: `${prefix}-${idx}-${block.id}`,
+    columns: block.columns
+      ? block.columns.map((col, colIdx) => ({
+          ...col,
+          id: `${prefix}-${idx}-c${colIdx}-${col.id}`,
+          blocks: col.blocks
+            ? ensureUniqueBlockIds(col.blocks, `${prefix}-${idx}-c${colIdx}`)
+            : [],
+        }))
+      : undefined,
+  }));
+}
+
+export interface MultiSectionConversionItem {
+  sectionType: string;
+  content: Record<string, any>;
+  title?: string;
+  subtitle?: string;
+  settings?: SectionSettings;
+}
+
+/**
+ * Converts multiple selected section types into a single combined array of CanvasBlocks
+ * with guaranteed unique IDs and subtle spacing between each section group.
+ */
+export function convertMultipleSectionsToCanvasBlocks(
+  items: MultiSectionConversionItem[]
+): CanvasBlock[] {
+  const combined: CanvasBlock[] = [];
+  items.forEach((item, groupIdx) => {
+    const rawBlocks = convertSectionToCanvasBlocks(
+      item.sectionType,
+      item.content,
+      item.title,
+      item.subtitle,
+      item.settings,
+      true
+    );
+    const uniqueBlocks = ensureUniqueBlockIds(rawBlocks, `grp${groupIdx}`);
+    if (groupIdx > 0 && uniqueBlocks.length > 0) {
+      combined.push({
+        id: `blk-div-grp-${groupIdx}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type: 'DIVIDER',
+        content: {},
+        styles: { marginY: 'md', borderColor: '#e2e8f0' },
+      });
+    }
+    combined.push(...uniqueBlocks);
+  });
+  return combined;
+}

@@ -2,6 +2,11 @@
 
 @variant dark (&:where(.dark, [data-theme="dark"], .dark *));
 
+/* Container-query breakpoints used by the custom page renderer surface */
+@custom-variant cpe-sm (@container (min-width: 40rem));
+@custom-variant cpe-md (@container (min-width: 48rem));
+@custom-variant cpe-lg (@container (min-width: 64rem));
+
 :root {
   --primary-color: #1e40af;
   --secondary-color: #f59e0b;
@@ -801,4 +806,12 @@ html[data-sidenav-size="offcanvas"].sidenav-enable aside {
 
 .animate-marquee:hover {
   animation-play-state: paused;
+}
+
+/* Touch devices have no hover: keep hover-only editor buttons visible and clickable. */
+@media (hover: none) {
+  .cpe-hover-only {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
 }

@@ -30,7 +30,8 @@ import {
   MapPin,
   Bell,
   Bus,
-  Megaphone
+  Megaphone,
+  LayoutGrid
 } from 'lucide-react';
 import { useTenant } from '../tenant/TenantContext';
 import { ThemeToggle } from '../components/common/ThemeToggle';
@@ -178,6 +179,7 @@ const AdminLayoutContent: React.FC = () => {
     { label: 'About College Page', path: '/admin/about', icon: Building2, featureCode: 'ABOUT' },
     { label: 'Navigation Menus', path: '/admin/menus', icon: Menu, featureCode: 'MENUS' },
     { label: 'Pages & Sections', path: '/admin/pages', icon: FileText, featureCode: 'PAGES' },
+    { label: 'Custom Page Editor', path: '/admin/custom-page-editor', icon: LayoutGrid, featureCode: 'PAGES' },
   ].filter((item) => isFeatureActive(item.featureCode));
 
   const academicItems = [

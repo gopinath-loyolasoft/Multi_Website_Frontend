@@ -98,7 +98,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ content }) =
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+        <div className="flex flex-col @md:flex-row @md:items-end justify-between mb-8 gap-4">
           <div>
             {sectionBadge && (
               <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 mb-2.5">
@@ -174,7 +174,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ content }) =
           </div>
         ) : isGrid ? (
           /* Grid View Layout */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @lg:grid-cols-3 gap-5">
             {filteredDocuments.map((doc, idx) => (
               <div
                 key={doc.id || idx}
@@ -218,7 +218,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ content }) =
                     {doc.fileSize && <span>{doc.fileSize}</span>}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <a
                       href={doc.fileUrl}
                       target="_blank"
@@ -247,7 +247,7 @@ export const DocumentsSection: React.FC<DocumentsSectionProps> = ({ content }) =
             {filteredDocuments.map((doc, idx) => (
               <div
                 key={doc.id || idx}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                className="bg-white dark:bg-slate-900 rounded-2xl p-4 @sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md transition-all flex flex-col @sm:flex-row @sm:items-center justify-between gap-4 group"
               >
                 <div className="flex items-start gap-3.5 min-w-0">
                   <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
