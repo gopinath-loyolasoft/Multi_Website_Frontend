@@ -18,6 +18,7 @@ import {
   RotateCw,
 } from 'lucide-react';
 import { useTenant } from '../../../tenant/TenantContext';
+import { usePermissions } from '../../../contexts/PermissionContext';
 import { customPageEditorApi } from '../../services/customPageEditorApi';
 import { CustomPageDetail, EditorBlock, ViewportDevice } from '../../types/customPageEditor.types';
 import { findBlockById, updateBlockById } from '../../utils/blockTree';
@@ -35,6 +36,10 @@ export const LiveWebsitePreviewWorkspace: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialSlug = searchParams.get('slug') || 'home';
   const { siteConfig } = useTenant();
+  const { hasPermission } = usePermissions();
+  const canManagePages = hasPermission('PAGE_MANAGE');
+  const canPublishPages = hasPermission('PAGE_PUBLISH');
+  const canManageMenus = hasPermission('MENU_MANAGE');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [iframeSrc, setIframeSrc] = useState<string>(() => buildLivePreviewUrl(initialSlug));
@@ -282,23 +287,27 @@ export const LiveWebsitePreviewWorkspace: React.FC = () => {
 
         {/* Right: Create Page, Menus, Save Draft, Publish */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowCreatePage(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer"
-          >
-            <FilePlus2 className="w-3.5 h-3.5 text-blue-400" />
-            <span className="hidden sm:inline">Create New Page</span>
-          </button>
+          {canManagePages && (
+            <button
+              type="button"
+              onClick={() => setShowCreatePage(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer"
+            >
+              <FilePlus2 className="w-3.5 h-3.5 text-blue-400" />
+              <span className="hidden sm:inline">Create New Page</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setShowMenuManager(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer"
-          >
-            <MenuIcon className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="hidden sm:inline">Menus</span>
-          </button>
+          {canManageMenus && (
+            <button
+              type="button"
+              onClick={() => setShowMenuManager(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer"
+            >
+              <MenuIcon className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="hidden sm:inline">Menus</span>
+            </button>
+          )}
 
           {activeCustomPage ? (
             <>
@@ -313,7 +322,8 @@ export const LiveWebsitePreviewWorkspace: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSaveDraft}
-                disabled={saving || !isDirty}
+                disabled={saving || !isDirty || !canManagePages}
+                title={!canManagePages ? 'Requires PAGE_MANAGE permission' : 'Save Draft'}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 disabled:opacity-40 cursor-pointer"
               >
                 {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
@@ -322,7 +332,8 @@ export const LiveWebsitePreviewWorkspace: React.FC = () => {
               <button
                 type="button"
                 onClick={handlePublish}
-                disabled={publishing}
+                disabled={publishing || !canPublishPages}
+                title={!canPublishPages ? 'Requires PAGE_PUBLISH permission' : 'Publish Live'}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 cursor-pointer shadow-sm shadow-blue-600/30"
               >
                 {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -330,7 +341,7 @@ export const LiveWebsitePreviewWorkspace: React.FC = () => {
               </button>
             </>
           ) : (
-            activePageInfo?.pageType === 'legacy' && (
+            activePageInfo?.pageType === 'legacy' && canManagePages && (
               <button
                 type="button"
                 onClick={handleConvertLegacyToCustom}
