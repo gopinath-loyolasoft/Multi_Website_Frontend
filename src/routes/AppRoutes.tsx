@@ -68,6 +68,8 @@ import { TemplatePreviewPage } from '../pages/superadmin/TemplatePreviewPage';
 import { isPlatformRootHost } from '../services/apiClient';
 import { PlatformHomePage } from '../pages/platform/PlatformHomePage';
 
+import { PermissionProvider } from '../contexts/PermissionContext';
+import { RequirePermission } from '../components/auth/RequirePermission';
 import { ModulePreviewPage } from '../pages/preview/ModulePreviewPage';
 
 const ScrollToTop: React.FC = () => {
@@ -85,8 +87,9 @@ export const AppRoutes: React.FC = () => {
 
   return (
     <BrowserRouter>
-      <ScrollToTop />
-      <Routes>
+      <PermissionProvider>
+        <ScrollToTop />
+        <Routes>
         {/* Dedicated Standalone Module Preview Routes */}
         <Route path="/preview/module/:moduleKey" element={<ModulePreviewPage />} />
         <Route path="/preview/module" element={<ModulePreviewPage />} />
@@ -128,7 +131,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="menus" element={<MenusAdminPage />} />
+          <Route path="menus" element={<RequirePermission permission="MENU_MANAGE"><MenusAdminPage /></RequirePermission>} />
           <Route path="topbar" element={<TopbarCardAdminPage />} />
           <Route path="marquee" element={<MarqueeAdminPage />} />
           <Route path="departments" element={<DepartmentsManagementPage />} />
@@ -154,7 +157,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="alumni" element={<AlumniAdminPage />} />
           <Route path="about" element={<AboutAdminPage />} />
           <Route path="popups" element={<PopupAnnouncementsAdmin />} />
-          <Route path="settings" element={<SettingsAdminPage />} />
+          <Route path="settings" element={<RequirePermission permission="SETTINGS_MANAGE"><SettingsAdminPage /></RequirePermission>} />
         </Route>
 
         {/* 3. Root & Dynamic College Website Routing */}
@@ -217,6 +220,7 @@ export const AppRoutes: React.FC = () => {
           </>
         )}
       </Routes>
+      </PermissionProvider>
     </BrowserRouter>
   );
 };

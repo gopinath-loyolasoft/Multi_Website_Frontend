@@ -40,10 +40,12 @@ import { useLayoutContext } from '../contexts/useLayoutContext';
 import { Customizer } from './components/Customizer';
 import { LivePreviewModal } from '../UI_Componentes/ui';
 import { CapabilityProvider, useCapabilities } from '../contexts/CapabilityContext';
+import { usePermissions } from '../contexts/PermissionContext';
 
 const AdminLayoutContent: React.FC = () => {
   const { siteConfig } = useTenant();
   const { capabilities } = useCapabilities();
+  const { hasPermission } = usePermissions();
   const { toggleCustomizer, sidenavSize, updateSettings } = useLayoutContext();
   const navigate = useNavigate();
   const location = useLocation();
@@ -157,57 +159,57 @@ const AdminLayoutContent: React.FC = () => {
   // Dynamic Website -> Home Page Submodules
   const homeSubItems = [
     { label: 'Topbar Card', path: '/admin/topbar', icon: Megaphone, featureCode: 'MARQUEE' },
-    { label: 'Notifications Bar', path: '/admin/marquee', icon: Volume2, featureCode: 'MARQUEE' },
-    { label: 'Modal & Lightbox Popups', path: '/admin/popups', icon: Layers, featureCode: 'BANNERS' },
-    { label: 'Hero Slider & Highlights', path: '/admin/banners', icon: Sliders, featureCode: 'BANNERS' },
-    { label: 'Stats Counter Bar', path: '/admin/stats', icon: BarChart3, featureCode: 'STATS' },
-    { label: 'Quote Management', path: '/admin/quote', icon: Quote, featureCode: 'QUOTE' },
-  ].filter((item) => isFeatureActive(item.featureCode) || isFeatureActive('PAGES'));
+    { label: 'Notifications Bar', path: '/admin/marquee', icon: Volume2, featureCode: 'MARQUEE', permissionCode: 'BANNER_MANAGE' },
+    { label: 'Modal & Lightbox Popups', path: '/admin/popups', icon: Layers, featureCode: 'BANNERS', permissionCode: 'BANNER_MANAGE' },
+    { label: 'Hero Slider & Highlights', path: '/admin/banners', icon: Sliders, featureCode: 'BANNERS', permissionCode: 'BANNER_MANAGE' },
+    { label: 'Stats Counter Bar', path: '/admin/stats', icon: BarChart3, featureCode: 'STATS', permissionCode: 'PAGE_MANAGE' },
+    { label: 'Quote Management', path: '/admin/quote', icon: Quote, featureCode: 'QUOTE', permissionCode: 'PAGE_MANAGE' },
+  ].filter((item) => (isFeatureActive(item.featureCode) || isFeatureActive('PAGES')) && hasPermission(item.permissionCode));
 
   const isHomeSubActive = homeSubItems.some((item) => location.pathname.startsWith(item.path));
   const [homeAccordionOpen, setHomeAccordionOpen] = useState(true);
 
   // Contact sub-items accordion
   const contactSubItems = [
-    { label: 'Contact Inquiries', path: '/admin/contact-submissions', icon: MessageSquare, featureCode: 'CONTACT' },
-    { label: 'Contact Info Settings', path: '/admin/contact-info-settings', icon: MapPin, featureCode: 'CONTACT' },
-  ].filter((item) => isFeatureActive(item.featureCode));
+    { label: 'Contact Inquiries', path: '/admin/contact-submissions', icon: MessageSquare, featureCode: 'CONTACT', permissionCode: 'CONTACT_MANAGE' },
+    { label: 'Contact Info Settings', path: '/admin/contact-info-settings', icon: MapPin, featureCode: 'CONTACT', permissionCode: 'CONTACT_MANAGE' },
+  ].filter((item) => isFeatureActive(item.featureCode) && hasPermission(item.permissionCode));
   const isContactSubActive = contactSubItems.some((item) => location.pathname.startsWith(item.path));
   const [contactAccordionOpen, setContactAccordionOpen] = useState(isContactSubActive);
 
   const websiteCoreItems = [
-    { label: 'About College Page', path: '/admin/about', icon: Building2, featureCode: 'ABOUT' },
-    { label: 'Navigation Menus', path: '/admin/menus', icon: Menu, featureCode: 'MENUS' },
-    { label: 'Pages & Sections', path: '/admin/pages', icon: FileText, featureCode: 'PAGES' },
-    { label: 'Custom Page Editor', path: '/admin/custom-page-editor', icon: LayoutGrid, featureCode: 'PAGES' },
-  ].filter((item) => isFeatureActive(item.featureCode));
+    { label: 'About College Page', path: '/admin/about', icon: Building2, featureCode: 'ABOUT', permissionCode: 'PAGE_VIEW' },
+    { label: 'Navigation Menus', path: '/admin/menus', icon: Menu, featureCode: 'MENUS', permissionCode: 'MENU_MANAGE' },
+    { label: 'Pages & Sections', path: '/admin/pages', icon: FileText, featureCode: 'PAGES', permissionCode: 'PAGE_VIEW' },
+    { label: 'Custom Page Editor', path: '/admin/custom-page-editor', icon: LayoutGrid, featureCode: 'PAGES', permissionCode: 'PAGE_VIEW' },
+  ].filter((item) => isFeatureActive(item.featureCode) && hasPermission(item.permissionCode));
 
   const academicItems = [
-    { label: 'Departments', path: '/admin/departments', icon: Building2, featureCode: 'DEPARTMENTS' },
-    { label: 'Courses & Programs', path: '/admin/courses', icon: BookOpen, featureCode: 'COURSES' },
-    { label: 'Faculty Directory', path: '/admin/faculty', icon: Users, featureCode: 'FACULTY' },
-  ].filter((item) => isFeatureActive(item.featureCode));
+    { label: 'Departments', path: '/admin/departments', icon: Building2, featureCode: 'DEPARTMENTS', permissionCode: 'ACADEMIC_MANAGE' },
+    { label: 'Courses & Programs', path: '/admin/courses', icon: BookOpen, featureCode: 'COURSES', permissionCode: 'ACADEMIC_MANAGE' },
+    { label: 'Faculty Directory', path: '/admin/faculty', icon: Users, featureCode: 'FACULTY', permissionCode: 'ACADEMIC_MANAGE' },
+  ].filter((item) => isFeatureActive(item.featureCode) && hasPermission(item.permissionCode));
 
   const campusItems = [
-    { label: 'Online Admissions', path: '/admin/admissions', icon: GraduationCap, featureCode: 'ADMISSIONS' },
-    { label: 'Campus News', path: '/admin/news', icon: Newspaper, featureCode: 'NEWS' },
-    { label: 'College Events', path: '/admin/events', icon: CalendarDays, featureCode: 'EVENTS' },
-    { label: 'Notices & Circulars', path: '/admin/notices', icon: Bell, featureCode: 'NOTICES' },
-    { label: 'Photo Gallery', path: '/admin/gallery', icon: Image, featureCode: 'GALLERY' },
-  ].filter((item) => isFeatureActive(item.featureCode));
+    { label: 'Online Admissions', path: '/admin/admissions', icon: GraduationCap, featureCode: 'ADMISSIONS', permissionCode: 'ACADEMIC_MANAGE' },
+    { label: 'Campus News', path: '/admin/news', icon: Newspaper, featureCode: 'NEWS', permissionCode: 'NEWS_MANAGE' },
+    { label: 'College Events', path: '/admin/events', icon: CalendarDays, featureCode: 'EVENTS', permissionCode: 'EVENT_MANAGE' },
+    { label: 'Notices & Circulars', path: '/admin/notices', icon: Bell, featureCode: 'NOTICES', permissionCode: 'NEWS_MANAGE' },
+    { label: 'Photo Gallery', path: '/admin/gallery', icon: Image, featureCode: 'GALLERY', permissionCode: 'GALLERY_MANAGE' },
+  ].filter((item) => isFeatureActive(item.featureCode) && hasPermission(item.permissionCode));
 
   // /* Campus Services & Statutory Modules (Commented out)
   const campusServicesItems = [
-    { label: 'Placements & CTC', path: '/admin/placements', icon: Briefcase, featureCode: 'PLACEMENTS' },
-    { label: 'Mandatory Disclosure', path: '/admin/compliance', icon: ShieldCheck, featureCode: 'COMPLIANCE' },
-    { label: 'Bus Transport', path: '/admin/transport', icon: Bus, featureCode: 'TRANSPORT' },
-    { label: 'Hostel Living', path: '/admin/hostels', icon: Home, featureCode: 'HOSTELS' },
-    { label: 'Central Library', path: '/admin/library', icon: BookOpen, featureCode: 'LIBRARY' },
-    { label: 'Alumni Network', path: '/admin/alumni', icon: Award, featureCode: 'ALUMNI' },
-  ].filter((item) => isFeatureActive(item.featureCode) || true);
+    { label: 'Placements & CTC', path: '/admin/placements', icon: Briefcase, featureCode: 'PLACEMENTS', permissionCode: 'ACADEMIC_MANAGE' },
+    { label: 'Mandatory Disclosure', path: '/admin/compliance', icon: ShieldCheck, featureCode: 'COMPLIANCE', permissionCode: 'PAGE_VIEW' },
+    { label: 'Bus Transport', path: '/admin/transport', icon: Bus, featureCode: 'TRANSPORT', permissionCode: 'PAGE_VIEW' },
+    { label: 'Hostel Living', path: '/admin/hostels', icon: Home, featureCode: 'HOSTELS', permissionCode: 'PAGE_VIEW' },
+    { label: 'Central Library', path: '/admin/library', icon: BookOpen, featureCode: 'LIBRARY', permissionCode: 'PAGE_VIEW' },
+    { label: 'Alumni Network', path: '/admin/alumni', icon: Award, featureCode: 'ALUMNI', permissionCode: 'PAGE_VIEW' },
+  ].filter((item) => (isFeatureActive(item.featureCode) || true) && hasPermission(item.permissionCode));
 
 
-  const isSettingsActive = isFeatureActive('THEMES') || isFeatureActive('PAGES');
+  const isSettingsActive = (isFeatureActive('THEMES') || isFeatureActive('PAGES')) && hasPermission('SETTINGS_MANAGE');
 
   const tenantDbName = siteConfig?.tenant.databaseName || `college_${siteConfig?.tenant.tenantCode?.toLowerCase() || 'database'}`;
 
